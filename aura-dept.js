@@ -587,6 +587,20 @@ function deptWords(n) {
   function inr(n) { return '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN'); }
   /* prices are BEFORE GST; the customer pays price + 18% GST (the server works out the same amount) */
   function withGst(n) { return Math.round((Number(n) || 0) * 118) / 100; }
+  /* Pharmacy Retail: Basic / Premium come from the database (ph_plans, edited in the admin panel), + GST.
+     Card payment for these turns on once the payment server has the new prices (PH.online); until then UPI. */
+  var PH = { list: null, online: false };
+  function phApply(list) {
+    PH.list = list || [];
+    PH.list.forEach(function (x) {
+      PLANS[x.code] = { kind: 'pharmacy', group: 'pharmacy', name: 'Pharmacy ' + x.name, m: Number(x.price_m) || 0, h: Number(x.price_h) || 0, y: Number(x.price_y) || 0,
+        voice: Number(x.voice_free_min) || 0, rate: Number(x.voice_extra_rate) || 0, ph: true };
+    });
+  }
+  async function phLoad() {
+    if (PH.list || typeof _supa === 'undefined') return;
+    try { var r = await _supa.rpc('ph_plans_public'); if (!r.error && Array.isArray(r.data) && r.data.length) { phApply(r.data); if (S.el) render(); } } catch (e) {}
+  }
   function inr2(n) { n = Number(n) || 0; return '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
   function toast(m) { if (typeof showToast === 'function') showToast(m); else alert(m); }
   function offerOn() { return Date.now() < OFFER_END; }
@@ -670,7 +684,8 @@ function deptWords(n) {
   function card(code, o) {
     o = o || {};
     var p = PLANS[code], grp = p.group || code, sel = (S.sel[grp] || 'y'), soon = !!o.soon;
-    var rows = ['m', 'h', 'y'].map(function (t) {
+    var terms = ['m', 'h', 'y'].filter(function (t) { return Number(p[t]) > 0; }); if (terms.indexOf(sel) < 0) sel = terms[terms.length - 1] || 'm';
+    var rows = terms.map(function (t) {
       var amt = p[t], save = p.m * TERM[t].n - amt, b = bonus(t), on = sel === t && !soon;
       return '<button type="button" class="ap-term' + (on ? ' on' : '') + '"' + (soon ? ' disabled' : ' onclick="auraPlansPick(\'' + grp + '\',\'' + t + '\')"') + ' aria-pressed="' + on + '">'
         + '<span class="ap-tl"><b>' + TERM[t].t + '</b>' + (b ? '<span class="of">+' + b + ' month' + (b > 1 ? 's' : '') + ' free</span>' : '') + '</span>'
@@ -678,6 +693,7 @@ function deptWords(n) {
     }).join('');
     var amt = p[sel], act;
     if (soon) act = '<div class="ap-soon">In progress &middot; coming soon</div>';
+    else if (o.mine && p.ph && !PH.online) act = '<button type="button" class="ap-pay" onclick="auraPlansUpi(\'' + code + '\',\'' + sel + '\')">Pay ' + inr2(withGst(amt)) + ' by UPI</button>';
     else if (o.mine) act = '<button type="button" class="ap-pay" onclick="auraPlansPay(\'' + code + '\',\'' + sel + '\',this)">&#128179; Pay ' + inr2(withGst(amt)) + ' with Cashfree</button>'
       + '<button type="button" class="ap-upi" onclick="auraPlansUpi(\'' + code + '\',\'' + sel + '\')">or pay by UPI QR</button>';
     else if (o.other) {
@@ -693,7 +709,7 @@ function deptWords(n) {
       + (o.beds ? bedSeg() : '')
       + '<div class="ap-terms">' + rows + '</div>'
       + (note ? '<div class="ap-note">' + note + '</div>' : '')
-      + '<ul class="ap-f">' + (FEAT[grp] || []).slice(0, 3).map(function (f) { return '<li>' + h(f) + '</li>'; }).join('') + '</ul>'
+      + '<ul class="ap-f">' + (p.ph ? ['AI assistant: ' + p.voice + ' voice minutes a month (Bengali / English)', 'Extra voice ' + inr(p.rate) + ' a minute + GST'] : []).concat((FEAT[grp] || []).slice(0, 3)).map(function (f) { return '<li>' + h(f) + '</li>'; }).join('') + '</ul>'
       + act + '</div>';
   }
   function topupCard() {
@@ -704,7 +720,9 @@ function deptWords(n) {
       + '<button type="button" class="ap-upi" onclick="auraPlansUpi(\'topup\',\'one\')">or pay by UPI QR</button></div>';
   }
   function render() {
-    var c = S.c || {}, kind = kindOf(c), cp = curPlan(c), p = PLANS[cp];
+    var c = S.c || {}, kind = kindOf(c), cp = curPlan(c);
+    if (cp === 'pharmacy' && c.ph_plan_code && PLANS[c.ph_plan_code]) cp = c.ph_plan_code;
+    var p = PLANS[cp];
     var exp = c.subscription_expires_at ? new Date(c.subscription_expires_at) : null;
     var days = exp ? Math.ceil((exp.getTime() - Date.now()) / 86400000) : null;
     var fmt = function (d) { return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
@@ -719,10 +737,13 @@ function deptWords(n) {
         + topupCard();
     } else {
       var mc = myCode(kind) || 'pharmacy';
-      cards = card(mc, { mine: kind !== 'clinic', soon: kind === 'clinic', cur: true });
+      if (mc === 'pharmacy' && PH.list && PH.list.length) {
+        var mine = c.ph_plan_code || 'pharmacy';
+        cards = PH.list.map(function (x) { return card(x.code, { mine: true, cur: x.code === mine }); }).join('');
+      } else cards = card(mc, { mine: kind !== 'clinic', soon: kind === 'clinic', cur: true });
     }
     S.el.innerHTML = '<div class="ap">'
-      + '<div class="ap-cur"><div><div class="ap-sub" style="text-transform:uppercase;letter-spacing:.05em;font-weight:700">Your plan</div><b>' + h(p ? p.name + (p.beds ? ' · ' + p.beds : '') : 'AuraScale') + '</b> <span class="s">' + (c.billing_exempt ? 'Free' : inr(Number(c.monthly_price) > 0 ? c.monthly_price : (p ? p.m : 0)) + ' / month + GST') + '</span><div class="s">' + curTxt + '</div></div>'
+      + '<div class="ap-cur"><div><div class="ap-sub" style="text-transform:uppercase;letter-spacing:.05em;font-weight:700">Your plan</div><b>' + h(p ? p.name + (p.beds ? ' · ' + p.beds : '') : 'AuraScale') + '</b> <span class="s">' + (c.billing_exempt ? 'Free' : (p && p.ph ? inr(p.m) : inr(Number(c.monthly_price) > 0 ? c.monthly_price : (p ? p.m : 0))) + ' / month + GST') + '</span><div class="s">' + curTxt + '</div></div>'
       + '<a class="ap-upi" style="text-decoration:none;font-weight:700" target="_blank" rel="noopener" href="https://wa.me/' + WA + '?text=' + encodeURIComponent('Hi AuraScale, I have a question about my plan for ' + (c.name || 'my business') + '.') + '">&#128172; Ask AuraScale</a></div>'
       + '<div class="ap-grid">' + cards + '</div>'
       + '<p class="ap-note" style="margin:0">All prices are exclusive of GST: 18% GST is added at payment. Launch offer: 6 months +1 month free, 1 year +2 months free (first 50 customers, until 30 November 2026). Renew at the same price, no renewal fee. Online payment by UPI, card or net banking is handled by Cashfree Payments; your plan moves forward as soon as the payment succeeds and a GST tax invoice appears under &ldquo;Tax invoices&rdquo;.</p>'
@@ -733,7 +754,7 @@ function deptWords(n) {
     if (!el) return;
     S.el = el; S.c = (opts && opts.clinic) || S.c || {}; S.all = !!(opts && opts.all); S.sel = S.sel || {};
     var cp = curPlan(S.c), m = /_(15|30|50)$/.exec(cp); if (m) S.beds = m[1];
-    render();
+    render(); phLoad();
     /* the list of businesses on this login can arrive a moment later: draw again so "Open ..." shows */
     if (!window.AURA_BIZ_LIST) setTimeout(function () { if (S.el === el) render(); }, 2500);
   };
