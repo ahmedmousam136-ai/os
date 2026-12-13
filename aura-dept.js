@@ -567,7 +567,7 @@ function deptWords(n) {
     nh_15:    { kind: 'nursing_home', group: 'nh',    name: 'Nursing Home',   beds: 'Up to 15 beds', m: 2999, h: 16499, y: 29999 },
     nh_30:    { kind: 'nursing_home', group: 'nh',    name: 'Nursing Home',   beds: '16 to 30 beds', m: 3999, h: 21999, y: 39999 },
     nh_50:    { kind: 'nursing_home', group: 'nh',    name: 'Nursing Home',   beds: '31 to 50 beds', m: 5499, h: 29999, y: 54999 },
-    pharmacy: { kind: 'pharmacy', name: 'Pharmacy Retail', m: 459, h: 2499, y: 4599 },
+    pharmacy: { kind: 'pharmacy', name: 'Pharmacy Basic', m: 549, h: 2599, y: 4699 },
     wholesale:{ kind: 'wholesale_pharmacy', name: 'Pharmacy Wholesale', m: 550, h: 2999, y: 5000 },
     lab:      { kind: 'lab', name: 'Diagnostic Lab', m: 1299, h: 6999, y: 12999 },
     clinic:   { kind: 'clinic', name: 'Clinic', m: 1499, h: 7999, y: 14999 },
@@ -589,7 +589,7 @@ function deptWords(n) {
   function withGst(n) { return Math.round((Number(n) || 0) * 118) / 100; }
   /* Pharmacy Retail: Basic / Premium come from the database (ph_plans, edited in the admin panel), + GST.
      Card payment for these turns on once the payment server has the new prices (PH.online); until then UPI. */
-  var PH = { list: null, online: false };
+  var PH = { list: null, online: true };
   function phApply(list) {
     PH.list = list || [];
     PH.list.forEach(function (x) {
@@ -721,7 +721,7 @@ function deptWords(n) {
   }
   function render() {
     var c = S.c || {}, kind = kindOf(c), cp = curPlan(c);
-    if (cp === 'pharmacy' && c.ph_plan_code && PLANS[c.ph_plan_code]) cp = c.ph_plan_code;
+    if (c.ph_plan_code && PLANS[c.ph_plan_code]) cp = c.ph_plan_code;
     var p = PLANS[cp];
     var exp = c.subscription_expires_at ? new Date(c.subscription_expires_at) : null;
     var days = exp ? Math.ceil((exp.getTime() - Date.now()) / 86400000) : null;
@@ -738,7 +738,7 @@ function deptWords(n) {
     } else {
       var mc = myCode(kind) || 'pharmacy';
       if (mc === 'pharmacy' && PH.list && PH.list.length) {
-        var mine = c.ph_plan_code || 'pharmacy';
+        var mine = c.ph_plan_code || (PLANS[c.aura_plan] && PLANS[c.aura_plan].ph ? c.aura_plan : 'pharmacy');
         cards = PH.list.map(function (x) { return card(x.code, { mine: true, cur: x.code === mine }); }).join('');
       } else cards = card(mc, { mine: kind !== 'clinic', soon: kind === 'clinic', cur: true });
     }
