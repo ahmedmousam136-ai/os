@@ -77,7 +77,23 @@
       + '<div class="tiny" style="margin-top:6px">বাড়তি ভয়েস ₹' + rate + '/মিনিট + ' + gst + '% GST। পেমেন্টের পর AuraScale মিনিট যোগ করে দেবে। বেশি লাগলে Premium প্ল্যান (৯০০ মিনিট) নিন: ওপরের মেনু → Subscription &amp; plans।</div></div>');
   }
   async function status() {
-    try { var r = await _supa.rpc('ph_ai_status', { p_clinic: _clinicId }); if (!r.error && r.data) { if (r.data.voice) meterV(r.data.voice); else meter(Number(r.data.used_paise), Number(r.data.cap_paise)); } } catch (e) {}
+    try { var r = await _supa.rpc('ph_ai_status', { p_clinic: _clinicId }); if (!r.error && r.data) { if (r.data.voice) meterV(r.data.voice); else meter(Number(r.data.used_paise), Number(r.data.cap_paise)); recent(r.data.history || []); } } catch (e) {}
+  }
+  /* the shop's own recent commands as one-tap buttons: tapping sends the words as text (no voice minutes) */
+  function recent(hist) {
+    var ex = document.getElementById('phai-ex'); if (!ex) return;
+    var old = document.getElementById('phai-recent'); if (old) old.remove();
+    var seen = {}, list = [];
+    EX.forEach(function (t) { seen[t.toLowerCase()] = 1; });
+    (hist || []).forEach(function (h) {
+      var t = String(h.transcript || '').trim(); if (!t || h.status !== 'ok' || t.length > 90) return;
+      var k = t.toLowerCase(); if (seen[k]) return; seen[k] = 1; if (list.length < 8) list.push(t);
+    });
+    if (!list.length) return;
+    var box = el('div', { id: 'phai-recent', style: 'margin-top:8px' }, '<div class="tiny" style="color:#52606d;margin-bottom:4px">আপনার আগের কমান্ড (চাপলে আবার যাবে, ভয়েস মিনিট লাগবে না):</div>');
+    var row = el('div', { class: 'ex' }); box.appendChild(row);
+    list.forEach(function (t) { var b = el('button', { type: 'button', title: t }, esc(t.length > 40 ? t.slice(0, 38) + '…' : t)); b.onclick = function () { ask({ text: t }, t); }; row.appendChild(b); });
+    ex.parentNode.insertBefore(box, ex.nextSibling);
   }
   function send() { var i = document.getElementById('phai-in'), t = i.value.trim(); if (!t) return; i.value = ''; grow(); ask({ text: t }, t); }
   async function ask(body, shown) {
