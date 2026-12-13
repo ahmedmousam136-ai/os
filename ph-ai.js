@@ -13,6 +13,7 @@
     + '#phai .bd{flex:1;overflow:auto;padding:12px 14px}#phai .q{background:#f0f4f8;border-radius:10px;padding:8px 10px;margin:8px 0 4px;align-self:flex-end}#phai .a{padding:4px 2px 8px}#phai .it{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed #e4e7eb;padding:3px 0;font-size:13px}#phai .it span:last-child{color:#52606d;text-align:right}'
     + '#phai .ft{display:flex;gap:8px;padding:10px;border-top:1px solid #eef2f6}#phai input{flex:1;min-width:0;border:1px solid #cbd2d9;border-radius:10px;padding:9px 10px;font:inherit}#phai button.b{border:0;border-radius:10px;padding:0 12px;background:#0f766e;color:#fff;font:inherit;font-weight:600;cursor:pointer}#phai button.mic{background:#e6fffa;color:#0f766e;border:1px solid #99e2d6}#phai button.mic.rec{background:#c81e1e;color:#fff;border-color:#c81e1e}'
     + '#phai .card{border:1px solid #d9e2ec;border-radius:12px;padding:10px;margin:6px 0}#phai .card h4{margin:0 0 6px;font-size:14px}#phai .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}#phai .row button{border:0;border-radius:10px;padding:8px 12px;font:600 13px system-ui;cursor:pointer;background:#0f766e;color:#fff}#phai .row button.no{background:#f0f4f8;color:#1f2933}#phai .row button:disabled{opacity:.5}#phai .warn{color:#b45309;font-size:13px}#phai .ok{color:#0f766e;font-weight:600}'
+    + '#phai .ft{flex-direction:column}#phai .ft .r1{display:flex;gap:8px}#phai .vb{display:none;align-items:center;gap:8px}#phai .ft.voice .vb{display:flex}#phai .ft.voice .r1 .mic,#phai .ft.voice .r1 #phai-go{display:none}#phai .vb canvas{flex:1;height:34px;min-width:0}#phai .vb .tm{font:12px system-ui;color:#52606d;min-width:34px;text-align:right}#phai .cb{width:36px;height:36px;border-radius:50%;border:1px solid #cbd2d9;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#1f2933}#phai .cb.send{background:#1f2933;border-color:#1f2933;color:#fff}#phai .set{border:1px solid #d9e2ec;border-radius:12px;padding:10px;margin-bottom:8px;font-size:13px}#phai .set label{display:flex;gap:8px;align-items:flex-start}'
     + '#phai .ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#phai .ex button{border:1px solid #cbd2d9;background:#fff;border-radius:14px;padding:4px 10px;font:12px system-ui;cursor:pointer}#phai .er{color:#c81e1e}#phai .mt{height:4px;background:#eef2f6}#phai .mt i{display:block;height:4px;background:#0f766e}';
   function el(t, a, h) { var e = document.createElement(t); if (a) for (var k in a) e.setAttribute(k, a[k]); if (h != null) e.innerHTML = h; return e; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -21,18 +22,21 @@
     var st = el('style', null, css); document.head.appendChild(st);
     var btn = el('button', { id: 'phai-btn', type: 'button', title: 'AuraScale AI' }, '✦ AI সহকারী'); document.body.appendChild(btn);
     var p = el('div', { id: 'phai', role: 'dialog', 'aria-label': 'AuraScale AI' });
-    p.innerHTML = '<div class="hd"><span>AuraScale AI <small id="phai-use"></small></span><button type="button" class="b" id="phai-x" style="background:#fff;color:#52606d;padding:2px 8px">✕</button></div><div class="mt"><i id="phai-mt" style="width:0"></i></div>'
-      + '<div class="bd" id="phai-bd"><div class="a">বাংলা বা ইংরেজিতে লিখুন, অথবা 🎤 চেপে ধরে বলুন। স্টক, মেয়াদ, বিক্রি জানতে পারেন; অর্ডার, বিল, ডিসকাউন্ট আর রিফিলও বলতে পারেন। কিছু পাঠানো বা বদলানোর আগে আপনাকে দেখিয়ে জিজ্ঞেস করবে।<div class="ex" id="phai-ex"></div></div></div>'
-      + '<div class="ft"><button type="button" class="b mic" id="phai-mic" title="চেপে ধরে বলুন">🎤</button><input id="phai-in" placeholder="যেমন: কোন ওষুধ কম আছে?" maxlength="300"/><button type="button" class="b" id="phai-go">পাঠান</button></div>';
+    p.innerHTML = '<div class="hd"><span>AuraScale AI <small id="phai-use"></small></span><span><button type="button" class="b" id="phai-set" title="Settings" style="background:#fff;color:#52606d;padding:2px 8px">⚙</button><button type="button" class="b" id="phai-x" style="background:#fff;color:#52606d;padding:2px 8px">✕</button></span></div><div class="mt"><i id="phai-mt" style="width:0"></i></div>'
+      + '<div class="bd" id="phai-bd"><div class="a">বাংলা বা ইংরেজিতে লিখুন, অথবা 🎤 চেপে বলুন, শেষ হলে ↑ চাপুন। স্টক, মেয়াদ, বিক্রি জানতে পারেন; অর্ডার, বিল, ডিসকাউন্ট আর রিফিলও বলতে পারেন। কিছু পাঠানো বা বদলানোর আগে আপনাকে দেখিয়ে জিজ্ঞেস করবে।<div class="ex" id="phai-ex"></div></div></div>'
+      + '<div class="ft" id="phai-ft"><div class="r1"><button type="button" class="b mic" id="phai-mic" title="বলুন">🎤</button><input id="phai-in" placeholder="যেমন: কোন ওষুধ কম আছে?" maxlength="300"/><button type="button" class="b" id="phai-go">পাঠান</button></div>'
+      + '<div class="vb"><button type="button" class="cb" id="phai-vx" title="বাতিল"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><canvas id="phai-wave" width="400" height="68"></canvas><span class="tm" id="phai-tm">0:00</span><button type="button" class="cb" id="phai-vp" title="থামান"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button><button type="button" class="cb send" id="phai-vs" title="পাঠান"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div>';
     document.body.appendChild(p);
     var ex = p.querySelector('#phai-ex'); EX.forEach(function (t) { var b = el('button', { type: 'button' }, esc(t)); b.onclick = function () { ask({ text: t }, t); }; ex.appendChild(b); });
     btn.onclick = function () { S.open = !S.open; p.classList.toggle('on', S.open); if (S.open) { status(); setTimeout(function () { p.querySelector('#phai-in').focus(); }, 50); } };
     p.querySelector('#phai-x').onclick = btn.onclick;
     p.querySelector('#phai-go').onclick = send;
     p.querySelector('#phai-in').addEventListener('keydown', function (e) { if (e.key === 'Enter') send(); });
-    var mic = p.querySelector('#phai-mic');
-    mic.addEventListener('pointerdown', function (e) { e.preventDefault(); startRec(); });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { mic.addEventListener(n, stopRec); });
+    p.querySelector('#phai-mic').onclick = startRec;
+    p.querySelector('#phai-vx').onclick = function () { voiceEnd(false); };
+    p.querySelector('#phai-vp').onclick = voicePause;
+    p.querySelector('#phai-vs').onclick = function () { voiceEnd(true); };
+    p.querySelector('#phai-set').onclick = settings;
   }
   function bd() { return document.getElementById('phai-bd'); }
   function add(html) { var d = el('div', null, html); bd().appendChild(d); bd().scrollTop = 1e9; return d; }
@@ -60,32 +64,108 @@
       }
       if (!shown && d.transcript) w.insertAdjacentHTML('beforebegin', '<div class="q">🎤 ' + esc(d.transcript) + '</div>');
       meter(Number(d.used_paise), Number(d.cap_paise));
-      if (d.parsed && ACT[d.intent]) { w.innerHTML = ''; try { await ACT[d.intent](d.parsed, w); } catch (e) { w.innerHTML = '<div class="a er">' + esc('এটা করা গেল না: ' + (e && e.message || e)) + '</div>'; } return; }
+      if (d.parsed && ACT[d.intent]) { w.innerHTML = ''; try { d.parsed._said = d.transcript || ''; await ACT[d.intent](d.parsed, w); } catch (e) { w.innerHTML = '<div class="a er">' + esc('এটা করা গেল না: ' + (e && e.message || e)) + '</div>'; } return; }
       w.innerHTML = '<div class="a">' + esc(d.answer) + (d.items && d.items.length ? '<div style="margin-top:6px">' + d.items.map(function (x) { return '<div class="it"><span>' + esc(x.name) + '</span><span>' + esc(x.detail) + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
       meter(Number(d.used_paise), Number(d.cap_paise));
     } catch (e) { w.innerHTML = '<div class="a er">এখন উত্তর দেওয়া গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।</div>'; }
     finally { S.busy = false; bd().scrollTop = 1e9; }
   }
+  /* ---------- voice: like a chat app. Tap 🎤, words appear while you speak, ✕ cancels, ⏸ pauses, ↑ sends.
+     Live words come from the browser's own speech recognition (Chrome / Edge, Bengali); they can be corrected
+     in the box before sending and cost no Sarvam minutes. Where the browser cannot do that, the recording is
+     sent to Sarvam speech-to-text instead (30 seconds at most). ---------- */
+  var SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var V = null;
+  function inp() { return document.getElementById('phai-in'); }
+  function fmt(ms) { var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
   async function startRec() {
-    if (S.rec || S.busy) return;
+    if (V || S.busy) return;
+    var stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) { add('<div class="a er">মাইক্রোফোন চালু করা গেল না। ব্রাউজারে মাইকের অনুমতি দিন।</div>'); return; }
+    V = { stream: stream, chunks: [], levels: [], finalTxt: '', paused: false, t0: Date.now(), acc: 0, live: !!SRC };
+    document.getElementById('phai-ft').classList.add('voice'); inp().value = ''; inp().placeholder = 'বলুন… কথাগুলো এখানে উঠবে';
     try {
-      var stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       var type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].filter(function (t) { return window.MediaRecorder && MediaRecorder.isTypeSupported(t); })[0] || '';
-      S.chunks = []; S.rec = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined);
-      S.rec.ondataavailable = function (e) { if (e.data.size) S.chunks.push(e.data); };
-      S.rec.onstop = function () {
-        stream.getTracks().forEach(function (t) { t.stop(); });
-        var ms = Date.now() - S.t0, blob = new Blob(S.chunks, { type: S.rec.mimeType || 'audio/webm' }); S.rec = null;
-        document.getElementById('phai-mic').classList.remove('rec');
-        if (ms < 700) return;
-        var fr = new FileReader(); fr.onload = function () { ask({ audio_base64: String(fr.result), mime: blob.type, duration_ms: ms }, null); }; fr.readAsDataURL(blob);
-      };
-      S.t0 = Date.now(); S.rec.start(); document.getElementById('phai-mic').classList.add('rec');
-      S.timer = setTimeout(stopRec, 30000);
-    } catch (e) { add('<div class="a er">মাইক্রোফোন চালু করা গেল না। ব্রাউজারে মাইকের অনুমতি দিন।</div>'); }
+      V.rec = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined);
+      V.rec.ondataavailable = function (e) { if (e.data.size) V && V.chunks.push(e.data); };
+      V.rec.start(250);
+    } catch (e) {}
+    try {
+      var ac = new (window.AudioContext || window.webkitAudioContext)(), src = ac.createMediaStreamSource(stream), an = ac.createAnalyser();
+      an.fftSize = 512; src.connect(an); V.ac = ac; V.an = an; V.buf = new Uint8Array(an.fftSize); draw();
+    } catch (e) {}
+    if (SRC) srStart();
+    V.tick = setInterval(function () {
+      if (!V) return; var ms = V.acc + (V.paused ? 0 : Date.now() - V.t0);
+      document.getElementById('phai-tm').textContent = fmt(ms);
+      if (ms >= (V.live ? 60000 : 30000)) voiceEnd(true);
+    }, 250);
   }
-  function stopRec() { clearTimeout(S.timer); if (S.rec && S.rec.state === 'recording') S.rec.stop(); }
-
+  function srStart() {
+    try {
+      var r = new SRC(); r.lang = 'bn-IN'; r.continuous = true; r.interimResults = true;
+      r.onresult = function (e) {
+        if (!V) return; var interim = '';
+        for (var i = e.resultIndex; i < e.results.length; i++) { var t = e.results[i][0].transcript; if (e.results[i].isFinal) V.finalTxt += (V.finalTxt ? ' ' : '') + t.trim(); else interim += t; }
+        inp().value = (V.finalTxt + (interim ? ' ' + interim : '')).trim();
+      };
+      r.onerror = function (e) { if (V && (e.error === 'not-allowed' || e.error === 'service-not-allowed')) V.live = false; };
+      r.onend = function () { if (V && !V.paused && V.live && V.sr === r) { try { r.start(); } catch (x) {} } };
+      V.sr = r; r.start();
+    } catch (e) { if (V) V.live = false; }
+  }
+  function draw() {
+    if (!V || !V.an) return;
+    var c = document.getElementById('phai-wave'); if (!c) return; var g = c.getContext('2d');
+    if (!V.paused) {
+      V.an.getByteTimeDomainData(V.buf); var peak = 0;
+      for (var i = 0; i < V.buf.length; i++) { var d = Math.abs(V.buf[i] - 128); if (d > peak) peak = d; }
+      V.frame = (V.frame || 0) + 1; if (V.frame % 3 === 0) { V.levels.push(Math.min(1, peak / 60)); if (V.levels.length > 80) V.levels.shift(); }
+    }
+    g.clearRect(0, 0, c.width, c.height); g.fillStyle = V.paused ? '#9aa5b1' : '#1f2933';
+    var n = V.levels.length, bw = 3, gap = 2, x0 = c.width - n * (bw + gap);
+    for (var k = 0; k < n; k++) { var h = Math.max(4, V.levels[k] * (c.height - 8)); g.fillRect(x0 + k * (bw + gap), (c.height - h) / 2, bw, h); }
+    V.raf = requestAnimationFrame(draw);
+  }
+  function voicePause() {
+    if (!V) return; var b = document.getElementById('phai-vp');
+    if (!V.paused) {
+      V.paused = true; V.acc += Date.now() - V.t0; try { V.rec && V.rec.state === 'recording' && V.rec.pause(); } catch (e) {} try { V.sr && V.sr.stop(); } catch (e) {}
+      b.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5l12 7-12 7z"/></svg>'; b.title = 'আবার বলুন';
+    } else {
+      V.paused = false; V.t0 = Date.now(); try { V.rec && V.rec.state === 'paused' && V.rec.resume(); } catch (e) {} if (V.live) srStart();
+      b.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'; b.title = 'থামান';
+    }
+  }
+  function voiceEnd(send) {
+    if (!V) return; var v = V; V = null;
+    clearInterval(v.tick); cancelAnimationFrame(v.raf);
+    try { v.sr && (v.sr.onend = null, v.sr.stop()); } catch (e) {}
+    try { v.ac && v.ac.close(); } catch (e) {}
+    var ms = v.acc + (v.paused ? 0 : Date.now() - v.t0);
+    document.getElementById('phai-ft').classList.remove('voice'); inp().placeholder = 'যেমন: কোন ওষুধ কম আছে?';
+    var b = document.getElementById('phai-vp'); b.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+    var finish = function () {
+      v.stream.getTracks().forEach(function (t) { t.stop(); });
+      if (!send) { inp().value = ''; return; }
+      var t = inp().value.trim();
+      if (t) { inp().value = ''; ask({ text: t, voice_text: true }, '🎤 ' + t); return; }
+      if (ms < 700 || !v.chunks.length) { add('<div class="a er">কিছু শোনা যায়নি। আবার 🎤 চেপে বলুন।</div>'); return; }
+      var blob = new Blob(v.chunks, { type: (v.rec && v.rec.mimeType) || 'audio/webm' });
+      var fr = new FileReader(); fr.onload = function () { ask({ audio_base64: String(fr.result), mime: blob.type, duration_ms: Math.min(ms, 30000) }, null); }; fr.readAsDataURL(blob);
+    };
+    if (v.rec && v.rec.state !== 'inactive') { v.rec.onstop = finish; try { v.rec.stop(); } catch (e) { finish(); } } else finish();
+  }
+  function stopRec() { voiceEnd(true); }
+  /* settings: owner turns on "do it straight away" for this shop on this device */
+  function settings() {
+    var old = document.getElementById('phai-setbox'); if (old) { old.remove(); return; }
+    var owner = window.DEPT && DEPT.role === 'owner', on = autoOn();
+    var box = el('div', { class: 'set', id: 'phai-setbox' }, '<b>সেটিং</b><label style="margin-top:6px"><input type="checkbox" id="phai-auto"' + (on ? ' checked' : '') + (owner ? '' : ' disabled') + '/> <span><b>সরাসরি মোড:</b> কমান্ড দিলেই অর্ডার পাঠানো, কার্টে বসানো, ডিসকাউন্ট আর রিফিল নিজে থেকে হয়ে যাবে, আলাদা বোতাম টিপতে হবে না।<br><span class="tiny">নাম পরিষ্কার না বুঝলে, একই নামে কয়েকজন থাকলে, বা নাম ছাড়া "কম স্টকের অর্ডার" বললে তখনও জিজ্ঞেস করবে। শুধু এই ফোন/কম্পিউটারে চালু হবে।' + (owner ? '' : ' শুধু মালিক চালু করতে পারবেন।') + '</span></span></label>');
+    bd().insertBefore(box, bd().firstChild);
+    var cb = box.querySelector('#phai-auto'); cb.onchange = function () { try { localStorage.setItem('phai-auto-' + _clinicId, cb.checked ? '1' : '0'); } catch (e) {} add('<div class="a ok">' + (cb.checked ? '⚡ সরাসরি মোড চালু।' : 'সরাসরি মোড বন্ধ। প্রতিটা কাজের আগে জিজ্ঞেস করবে।') + '</div>'); };
+  }
   /* ---------- step 2: actions. Each one shows a preview; nothing happens until Yes. ---------- */
   function has(f) { return typeof window[f] === 'function'; }
   function meds() { return (window.MEDS || []).filter(function (m) { return m.is_active !== false; }); }
@@ -108,12 +188,16 @@
     }
     next();
   }
-  function confirmCard(box, title, bodyHtml, yesText, onYes) {
+  /* auto mode (Settings in the panel): a clear, single action runs at once; anything unclear still asks */
+  function autoOn() { try { return localStorage.getItem('phai-auto-' + _clinicId) === '1'; } catch (e) { return false; } }
+  function confirmCard(box, title, bodyHtml, yesText, onYes, noAuto) {
     var card = el('div', { class: 'card' }, '<h4>' + title + '</h4>' + bodyHtml), row = el('div', { class: 'row' });
     var y = el('button', { type: 'button' }, yesText), n = el('button', { type: 'button', class: 'no' }, 'বাতিল');
     n.onclick = function () { card.innerHTML = '<div class="tiny">বাতিল করা হয়েছে।</div>'; };
-    y.onclick = async function () { y.disabled = n.disabled = true; y.textContent = 'হচ্ছে…'; try { var msg = await onYes(); card.innerHTML = '<div class="ok">' + msg + '</div>'; } catch (e) { y.disabled = n.disabled = false; y.textContent = yesText; card.insertAdjacentHTML('beforeend', '<div class="er">' + esc(e && e.message || e) + '</div>'); } bd().scrollTop = 1e9; };
-    row.appendChild(y); row.appendChild(n); card.appendChild(row); box.appendChild(card); bd().scrollTop = 1e9; return card;
+    y.onclick = async function () { y.disabled = n.disabled = true; y.textContent = 'হচ্ছে…'; try { var msg = await onYes(); card.innerHTML = '<h4>' + title + '</h4><div class="ok">' + msg + '</div>'; } catch (e) { y.disabled = n.disabled = false; y.textContent = yesText; card.insertAdjacentHTML('beforeend', '<div class="er">' + esc(e && e.message || e) + '</div>'); } bd().scrollTop = 1e9; };
+    row.appendChild(y); row.appendChild(n); card.appendChild(row); box.appendChild(card); bd().scrollTop = 1e9;
+    if (autoOn() && !noAuto) { card.insertAdjacentHTML('beforeend', '<div class="tiny">⚡ সরাসরি মোড চালু, নিজে থেকে হচ্ছে…</div>'); setTimeout(function () { y.click(); }, 300); }
+    return card;
   }
   function phones() { return (has('ppLS') && ppLS('sup-phones')) || {}; }
   function supKey(s) { return has('roSupKey') ? roSupKey(s) : String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
@@ -125,11 +209,33 @@
       (b.data || []).forEach(function (x) { var k = supKey(x.supplier); if (k && !list[k]) list[k] = { name: String(x.supplier).trim(), phone: '' }; }); } catch (e) {}
     return Object.keys(list).map(function (k) { return { key: k, name: list[k].name, phone: has('roPh10') ? roPh10(list[k].phone) : String(list[k].phone || '').replace(/\D/g, '').slice(-10) }; });
   }
-  function findSup(list, said) {
-    var w = supKey(said); if (!w) return null;
-    var hit = list.filter(function (s) { return s.key.indexOf(w) >= 0 || w.indexOf(s.key) >= 0; });
+  /* every distributor whose name matches what was said (all of them, so a clash can be asked, never guessed) */
+  function findSups(list, said) {
+    var w = supKey(said); if (!w || w.length < 3) return [];
+    var stop = { agency: 1, agencies: 1, agenci: 1, distributor: 1, distributors: 1, pharma: 1, pharmacy: 1, medical: 1, medicals: 1, enterprise: 1, enterprises: 1, traders: 1, ltd: 1, pvt: 1 };
+    var words = String(said).toLowerCase().split(/[^a-z0-9]+/).filter(function (x) { return x.length >= 3 && !stop[x]; });
+    var hit = list.filter(function (s) { return s.key === w || s.key.indexOf(w) === 0; });
+    if (!hit.length && words.length) hit = list.filter(function (s) { var n = String(s.name).toLowerCase(); return words.every(function (x) { return n.indexOf(x) >= 0; }); });
     if (!hit.length && has('mScore')) hit = list.map(function (s) { return { s: s, v: mScore(said, s.name) }; }).filter(function (o) { return o.v >= 0.6; }).sort(function (a, b) { return b.v - a.v; }).map(function (o) { return o.s; });
-    return hit[0] || null;
+    return hit;
+  }
+  function findSup(list, said) { var h = findSups(list, said); return h.length === 1 ? h[0] : null; }
+  /* a distributor named in the sentence, when the AI did not fill the field */
+  function supInText(list, text) {
+    var t = String(text || '').toLowerCase(); if (!t) return [];
+    return list.filter(function (s) { var first = String(s.name).toLowerCase().split(/[^a-z0-9]+/).filter(function (x) { return x.length >= 3; })[0]; return first && t.indexOf(first) >= 0; });
+  }
+  /* one named distributor -> use it; several -> ask which; none -> null */
+  function pickSup(L, p, box, go) {
+    var said = p.supplier || '', hits = said ? findSups(L, said) : supInText(L, p._said);
+    if (hits.length === 1) return go(hits[0]);
+    if (hits.length > 1) {
+      var card = el('div', { class: 'card' }, '<h4>"' + esc(said || 'ডিস্ট্রিবিউটর') + '" — কোনটা?</h4>'), row = el('div', { class: 'row' }); card.appendChild(row);
+      hits.slice(0, 8).forEach(function (s) { var b = el('button', { type: 'button' }, esc(s.name)); b.onclick = function () { card.remove(); go(s); }; row.appendChild(b); });
+      box.appendChild(card); return true;
+    }
+    if (said) { box.appendChild(el('div', { class: 'a warn' }, '"' + esc(said) + '" নামে কোনো ডিস্ট্রিবিউটর পাওয়া গেল না। "ডিস্ট্রিবিউটরের লিস্ট দাও" বলে নামটা দেখে নিন। কাউকে কিছু পাঠানো হয়নি।')); return true; }
+    return false;
   }
   function rateOf(m) { return has('roRate') ? Number(roRate(m)) || 0 : 0; }
   function gstOf(m) { return Number(m.gst_rate) || 0; }
@@ -142,13 +248,13 @@
     if (!d || !d.ok) throw new Error('পাঠানো গেল না: ' + ((d && (d.message || d.reason)) || 'Re-order স্ক্রিন থেকে চেষ্টা করুন'));
     return 'অর্ডার ' + esc(d.order_no || '') + ' পাঠানো হয়েছে ' + esc(sup.name) + '-এর WhatsApp-এ (' + esc(d.sent_to || sup.phone) + ')।';
   }
-  function orderPreview(box, sup, rows) {
+  function orderPreview(box, sup, rows, noAuto) {
     var lines = rows.map(function (r) { var q = units(r.m, r.it), rt = rateOf(r.m), g = gstOf(r.m); return { m: r.m, name: r.m.name, qty: q, unit: r.m.unit, rate: rt, gst: g, amount: q * rt * (1 + g / 100) }; });
     var tot = lines.reduce(function (a, l) { return a + l.amount; }, 0);
     var body = lines.map(function (l) { return '<div class="it"><span>' + esc(l.name) + '</span><span>' + esc(human(l.m, l.qty)) + (l.rate ? ' · ' + money(l.amount) : '') + '</span></div>'; }).join('')
       + '<div class="it"><b>আনুমানিক মোট</b><b>' + (tot ? money(tot) : 'দাম জানা নেই') + '</b></div>';
     if (!/^[6-9]\d{9}$/.test(sup.phone || '')) { box.appendChild(el('div', { class: 'card' }, '<h4>' + esc(sup.name) + '</h4>' + body + '<div class="warn">এই ডিস্ট্রিবিউটরের WhatsApp নম্বর সেভ নেই। Re-order স্ক্রিনে নম্বর দিন, তারপর আবার বলুন।</div>')); return; }
-    confirmCard(box, esc(sup.name) + ' · WhatsApp ' + esc(sup.phone), body, '✓ অর্ডার পাঠাও', function () { return sendOrder(sup, lines.map(function (l) { return { name: l.name, qty: l.qty, unit: l.unit, rate: l.rate, gst: l.gst }; })); });
+    confirmCard(box, esc(sup.name) + ' · WhatsApp ' + esc(sup.phone), body, '✓ অর্ডার পাঠাও', function () { return sendOrder(sup, lines.map(function (l) { return { name: l.name, qty: l.qty, unit: l.unit, rate: l.rate, gst: l.gst }; })); }, noAuto);
   }
   var ACT = {
     suppliers: async function (p, box) {
@@ -157,12 +263,11 @@
     },
     order: async function (p, box) {
       if (!p.items || !p.items.length) { box.innerHTML = '<div class="a">কোন ওষুধ কতটা অর্ডার করবেন বলুন, যেমন "রাজা ফার্মাকে ১০ পাতা Dolo 650"।</div>'; return; }
-      var L = await supList(), sup = p.supplier ? findSup(L, p.supplier) : null;
-      box.innerHTML = '<div class="a">অর্ডারের খসড়া। দেখে নিয়ে পাঠান:</div>';
+      var L = await supList();
+      box.innerHTML = '<div class="a">অর্ডারের খসড়া:</div>';
       matchItems(p.items, box, function (rows) {
         if (!rows.length) { box.appendChild(el('div', { class: 'a' }, 'কোনো ওষুধ বাছা হয়নি।')); return; }
-        if (sup) return orderPreview(box, sup, rows);
-        if (p.supplier) box.appendChild(el('div', { class: 'warn' }, '"' + esc(p.supplier) + '" নামে কোনো ডিস্ট্রিবিউটর পাওয়া গেল না।'));
+        if (pickSup(L, p, box, function (s) { orderPreview(box, s, rows); })) return;
         var card = el('div', { class: 'card' }, '<h4>কাকে পাঠাবেন?</h4>'), row = el('div', { class: 'row' }); card.appendChild(row);
         L.filter(function (s) { return s.phone; }).slice(0, 12).forEach(function (s) { var b = el('button', { type: 'button' }, esc(s.name)); b.onclick = function () { card.remove(); orderPreview(box, s, rows); }; row.appendChild(b); });
         if (!row.children.length) card.insertAdjacentHTML('beforeend', '<div class="warn">WhatsApp নম্বর সহ কোনো ডিস্ট্রিবিউটর সেভ নেই। Re-order স্ক্রিনে নম্বর দিন।</div>');
@@ -177,8 +282,18 @@
       if (!rows.length) { box.innerHTML = '<div class="a">এখন কিছু অর্ডার করার দরকার নেই, সব স্টক ঠিক আছে।</div>'; return; }
       var L = await supList(), by = {};
       rows.forEach(function (r) { var k = supKey(r.supplier); (by[k] = by[k] || { name: r.supplier, rows: [] }).rows.push({ m: MEDMAP[r.id], it: { qty: Number(r.qty), unit: 'tablet' } }); });
+      var named = (p.supplier || supInText(L, p._said).length) ? true : false;
+      if (named) {
+        box.innerHTML = '';
+        pickSup(L, p, box, function (one) {
+          box.insertAdjacentHTML('afterbegin', '<div class="a">কম স্টকের ' + rows.length + 'টা ওষুধ, শুধু ' + esc(one.name) + '-কে:</div>');
+          orderPreview(box, one, rows.map(function (r) { return { m: MEDMAP[r.id], it: { qty: Number(r.qty), unit: 'tablet' } }; }));
+        });
+        return;
+      }
+      /* no distributor named: one draft per last supplier, each needs its own tap (never sent automatically) */
       box.innerHTML = '<div class="a">' + rows.length + 'টা ওষুধ, ' + Object.keys(by).length + ' জন ডিস্ট্রিবিউটর। প্রতিটা দেখে নিয়ে আলাদা করে পাঠান:</div>';
-      Object.keys(by).forEach(function (k) { var s = L.filter(function (x) { return x.key === k; })[0] || { name: by[k].name, phone: '' }; orderPreview(box, s, by[k].rows); });
+      Object.keys(by).forEach(function (k) { var s = L.filter(function (x) { return x.key === k; })[0] || { name: by[k].name, phone: '' }; orderPreview(box, s, by[k].rows, true); });
     },
     bill: async function (p, box) {
       if (!has('cartAdd') || !has('posRender')) throw new Error('বিলিং অংশ লোড হয়নি।');
@@ -211,14 +326,16 @@
       q = p.phone ? q.like('patient_phone', '%' + p.phone) : q.ilike('patient_name', '%' + String(p.customer).replace(/[%_]/g, '') + '%');
       var r = await q; var L = r.data || [];
       if (!L.length) { box.innerHTML = '<div class="a">মোবাইল নম্বর সহ এই নামে কোনো বিল পাওয়া গেল না। রিফিলের জন্য বিলে নম্বর থাকা দরকার।</div>'; return; }
-      box.innerHTML = '<div class="a">কোন বিলে রিফিল বসাবেন?</div>';
+      var phonesSeen = {}; L.forEach(function (s) { phonesSeen[String(s.patient_phone).slice(-10)] = 1; });
+      var many = Object.keys(phonesSeen).length > 1; if (!many) L = L.slice(0, 1);
+      box.innerHTML = '<div class="a">' + (L.length > 1 ? 'একই নামে কয়েকজন, কোনটা?' : 'রিফিল:') + '</div>';
       L.forEach(function (s) {
         var due = new Date(Date.now() + days * 864e5).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
         confirmCard(box, esc(s.patient_name || '') + ' · ' + esc(String(s.patient_phone).slice(-10)), '<div class="tiny">বিল ' + esc(s.bill_no || '') + ' · ' + new Date(s.created_at).toLocaleDateString('en-IN') + '</div><div>' + due + ' তারিখে WhatsApp-এ রিফিল মেসেজ যাবে।</div>', '✓ রিফিল সেট করো', async function () {
           var w = await _supa.rpc('ph_set_whatsapp', { p_sale_id: s.id, p_ok: true, p_refill_days: days });
           if (w.error) throw new Error('সেট করা গেল না: ' + w.error.message);
           return 'রিফিল সেট হয়েছে। ' + due + ' তারিখে নিজে থেকে মেসেজ যাবে।';
-        });
+        }, many);
       });
     }
   };
