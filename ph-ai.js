@@ -6,15 +6,17 @@
    Needs: SQL ph-ai-1.sql, Edge Function ph-assistant, secret SARVAM_API_KEY. Uses _supa and _clinicId from the page. */
 (function () {
   if (window.__phAI) return; window.__phAI = true;
-  var SUPN = null;
+  var SUPN = null, LASTI = '';
   var S = { open: false, rec: null, chunks: [], t0: 0, timer: null, busy: false };
-  var css = '#phai-btn{position:fixed;right:18px;bottom:18px;z-index:900;border:0;border-radius:28px;padding:12px 18px;background:#0f766e;color:#fff;font:600 15px system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer}'
-    + '#phai{position:fixed;right:18px;bottom:76px;z-index:901;width:min(380px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 110px));display:none;flex-direction:column;background:#fff;color:#1f2933;border:1px solid #d9e2ec;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.18);font:14px/1.45 system-ui,sans-serif;overflow:hidden}'
+  var css = '#phai-btn{position:fixed;left:18px;bottom:18px;z-index:900;border:0;border-radius:28px;padding:12px 18px;background:#0f766e;color:#fff;font:600 15px system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer}'
+    + '#phai{position:fixed;left:18px;bottom:76px;z-index:901;width:min(380px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 110px));display:none;flex-direction:column;background:#fff;color:#1f2933;border:1px solid #d9e2ec;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.18);font:14px/1.45 system-ui,sans-serif;overflow:hidden}'
     + '#phai.on{display:flex}#phai .hd{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #eef2f6;font-weight:700}#phai .hd small{font-weight:500;color:#52606d}'
     + '#phai .bd{flex:1;overflow:auto;padding:12px 14px}#phai .q{background:#f0f4f8;border-radius:10px;padding:8px 10px;margin:8px 0 4px;align-self:flex-end}#phai .a{padding:4px 2px 8px}#phai .it{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed #e4e7eb;padding:3px 0;font-size:13px}#phai .it span:last-child{color:#52606d;text-align:right}'
     + '#phai .ft{display:flex;gap:8px;padding:10px;border-top:1px solid #eef2f6}#phai input{flex:1;min-width:0;border:1px solid #cbd2d9;border-radius:10px;padding:9px 10px;font:inherit}#phai button.b{border:0;border-radius:10px;padding:0 12px;background:#0f766e;color:#fff;font:inherit;font-weight:600;cursor:pointer}#phai button.mic{background:#e6fffa;color:#0f766e;border:1px solid #99e2d6}#phai button.mic.rec{background:#c81e1e;color:#fff;border-color:#c81e1e}'
     + '#phai .card{border:1px solid #d9e2ec;border-radius:12px;padding:10px;margin:6px 0}#phai .card h4{margin:0 0 6px;font-size:14px}#phai .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}#phai .row button{border:0;border-radius:10px;padding:8px 12px;font:600 13px system-ui;cursor:pointer;background:#0f766e;color:#fff}#phai .row button.no{background:#f0f4f8;color:#1f2933}#phai .row button:disabled{opacity:.5}#phai .warn{color:#b45309;font-size:13px}#phai .ok{color:#0f766e;font-weight:600}'
-    + '#phai .ft{flex-direction:column}#phai .ft .r1{display:flex;gap:8px}#phai .vb{display:none;align-items:center;gap:8px}#phai .ft.voice .vb{display:flex}#phai .ft.voice .r1 .mic,#phai .ft.voice .r1 #phai-go{display:none}#phai .vb canvas{flex:1;height:34px;min-width:0}#phai .vb .tm{font:12px system-ui;color:#52606d;min-width:34px;text-align:right}#phai .cb{width:36px;height:36px;border-radius:50%;border:1px solid #cbd2d9;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#1f2933}#phai .cb.send{background:#1f2933;border-color:#1f2933;color:#fff}#phai .set{border:1px solid #d9e2ec;border-radius:12px;padding:10px;margin-bottom:8px;font-size:13px}#phai .set label{display:flex;gap:8px;align-items:flex-start}'
+    + '#phai .ft{flex-direction:column}#phai .ft .r1{display:flex;gap:8px;align-items:flex-end}#phai .ft .r1 button{height:40px}#phai .vb{display:none;align-items:center;gap:8px}#phai .ft.voice .vb{display:flex}#phai .ft.voice .r1 .mic,#phai .ft.voice .r1 #phai-go{display:none}#phai .vb canvas{flex:1;height:34px;min-width:0}#phai .vb .tm{font:12px system-ui;color:#52606d;min-width:34px;text-align:right}#phai .cb{width:36px;height:36px;border-radius:50%;border:1px solid #cbd2d9;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#1f2933}#phai .cb.send{background:#1f2933;border-color:#1f2933;color:#fff}#phai .set{border:1px solid #d9e2ec;border-radius:12px;padding:10px;margin-bottom:8px;font-size:13px}#phai .set label{display:flex;gap:8px;align-items:flex-start}'
+    + 'body.phai-r #phai-btn,body.phai-r #phai{left:auto;right:18px}'
+    + '#phai textarea{flex:1;min-width:0;border:1px solid #cbd2d9;border-radius:10px;padding:9px 10px;font:inherit;line-height:1.4;resize:none;height:40px;max-height:96px;overflow-y:auto}'
     + '#phai .ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#phai .ex button{border:1px solid #cbd2d9;background:#fff;border-radius:14px;padding:4px 10px;font:12px system-ui;cursor:pointer}#phai .er{color:#c81e1e}#phai .mt{height:4px;background:#eef2f6}#phai .mt i{display:block;height:4px;background:#0f766e}';
   function el(t, a, h) { var e = document.createElement(t); if (a) for (var k in a) e.setAttribute(k, a[k]); if (h != null) e.innerHTML = h; return e; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -23,21 +25,24 @@
     var st = el('style', null, css); document.head.appendChild(st);
     var btn = el('button', { id: 'phai-btn', type: 'button', title: 'AuraScale AI' }, '✦ AI সহকারী'); document.body.appendChild(btn);
     var p = el('div', { id: 'phai', role: 'dialog', 'aria-label': 'AuraScale AI' });
-    p.innerHTML = '<div class="hd"><span>AuraScale AI <small id="phai-use"></small></span><span><button type="button" class="b" id="phai-set" title="সেটিং" style="background:#e6fffa;color:#0f766e;border:1px solid #99e2d6;padding:3px 10px;margin-right:6px;font-size:13px">⚙ সেটিং</button><button type="button" class="b" id="phai-x" style="background:#fff;color:#52606d;padding:2px 8px">✕</button></span></div><div class="mt"><i id="phai-mt" style="width:0"></i></div>'
+    p.innerHTML = '<div class="hd"><span>AuraScale AI <small id="phai-use"></small></span><span><button type="button" class="b" id="phai-side" title="প্যানেল অন্য পাশে সরান" style="background:#fff;color:#52606d;border:1px solid #d9e2ec;padding:3px 8px;margin-right:6px;font-size:13px">⇆</button><button type="button" class="b" id="phai-set" title="সেটিং" style="background:#e6fffa;color:#0f766e;border:1px solid #99e2d6;padding:3px 10px;margin-right:6px;font-size:13px">⚙ সেটিং</button><button type="button" class="b" id="phai-x" style="background:#fff;color:#52606d;padding:2px 8px">✕</button></span></div><div class="mt"><i id="phai-mt" style="width:0"></i></div>'
       + '<div class="bd" id="phai-bd"><div class="a">বাংলা বা ইংরেজিতে লিখুন, অথবা 🎤 চেপে বলুন, শেষ হলে ↑ চাপুন। স্টক, মেয়াদ, বিক্রি জানতে পারেন; অর্ডার, বিল, ডিসকাউন্ট আর রিফিলও বলতে পারেন। কিছু পাঠানো বা বদলানোর আগে আপনাকে দেখিয়ে জিজ্ঞেস করবে।<div class="ex" id="phai-ex"></div></div></div>'
-      + '<div class="ft" id="phai-ft"><div class="r1"><button type="button" class="b mic" id="phai-mic" title="বলুন">🎤</button><input id="phai-in" placeholder="যেমন: কোন ওষুধ কম আছে?" maxlength="300"/><button type="button" class="b" id="phai-go">পাঠান</button></div>'
+      + '<div class="ft" id="phai-ft"><div class="r1"><button type="button" class="b mic" id="phai-mic" title="বলুন">🎤</button><textarea id="phai-in" rows="1" placeholder="যেমন: কোন ওষুধ কম আছে?" maxlength="500"></textarea><button type="button" class="b" id="phai-go">পাঠান</button></div>'
       + '<div class="vb"><button type="button" class="cb" id="phai-vx" title="বাতিল"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><canvas id="phai-wave" width="400" height="68"></canvas><span class="tm" id="phai-tm">0:00</span><button type="button" class="cb" id="phai-vp" title="থামান"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button><button type="button" class="cb send" id="phai-vs" title="পাঠান"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div>';
     document.body.appendChild(p);
     var ex = p.querySelector('#phai-ex'); EX.forEach(function (t) { var b = el('button', { type: 'button' }, esc(t)); b.onclick = function () { ask({ text: t }, t); }; ex.appendChild(b); });
     btn.onclick = function () { S.open = !S.open; p.classList.toggle('on', S.open); if (S.open) { status(); setTimeout(function () { p.querySelector('#phai-in').focus(); }, 50); } };
     p.querySelector('#phai-x').onclick = btn.onclick;
     p.querySelector('#phai-go').onclick = send;
-    p.querySelector('#phai-in').addEventListener('keydown', function (e) { if (e.key === 'Enter') send(); });
+    p.querySelector('#phai-in').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+    p.querySelector('#phai-in').addEventListener('input', grow);
     p.querySelector('#phai-mic').onclick = startRec;
     p.querySelector('#phai-vx').onclick = function () { voiceEnd(false); };
     p.querySelector('#phai-vp').onclick = voicePause;
     p.querySelector('#phai-vs').onclick = function () { voiceEnd(true); };
     p.querySelector('#phai-set').onclick = settings;
+    p.querySelector('#phai-side').onclick = function () { var r = !document.body.classList.contains('phai-r'); document.body.classList.toggle('phai-r', r); try { localStorage.setItem('phai-side', r ? 'r' : 'l'); } catch (e) {} };
+    try { if (localStorage.getItem('phai-side') === 'r') document.body.classList.add('phai-r'); } catch (e) {}
   }
   function bd() { return document.getElementById('phai-bd'); }
   function add(html) { var d = el('div', null, html); bd().appendChild(d); bd().scrollTop = 1e9; return d; }
@@ -50,7 +55,7 @@
   async function status() {
     try { var r = await _supa.rpc('ph_ai_status', { p_clinic: _clinicId }); if (!r.error && r.data) meter(Number(r.data.used_paise), Number(r.data.cap_paise)); } catch (e) {}
   }
-  function send() { var i = document.getElementById('phai-in'), t = i.value.trim(); if (!t) return; i.value = ''; ask({ text: t }, t); }
+  function send() { var i = document.getElementById('phai-in'), t = i.value.trim(); if (!t) return; i.value = ''; grow(); ask({ text: t }, t); }
   async function ask(body, shown) {
     if (S.busy) return; S.busy = true;
     if (shown) add('<div class="q">' + esc(shown) + '</div>');
@@ -58,6 +63,8 @@
     try {
       body.clinic_id = _clinicId;
       try { if (!SUPN) SUPN = (await supList()).map(function (s) { return s.name; }); body.suppliers = SUPN.slice(0, 80); } catch (e) {}
+      if (LASTI) body.prev_intent = LASTI;
+      if (body.audio_base64) body.keyterms = keyterms();
       var r = await _supa.functions.invoke('ph-assistant', { body: body });
       var d = r.data; if (r.error) { try { d = await r.error.context.json(); } catch (e) { d = null; } }
       if (!d || !d.ok) {
@@ -65,7 +72,7 @@
         w.innerHTML = '<div class="a er">' + esc(msg) + '</div>'; return;
       }
       if (!shown && d.transcript) w.insertAdjacentHTML('beforebegin', '<div class="q">🎤 ' + esc(d.transcript) + '</div>');
-      meter(Number(d.used_paise), Number(d.cap_paise));
+      meter(Number(d.used_paise), Number(d.cap_paise)); LASTI = d.intent || '';
       if (d.parsed && ACT[d.intent]) { w.innerHTML = ''; try { d.parsed._said = d.transcript || ''; await ACT[d.intent](d.parsed, w); } catch (e) { w.innerHTML = '<div class="a er">' + esc('এটা করা গেল না: ' + (e && e.message || e)) + '</div>'; } return; }
       w.innerHTML = '<div class="a">' + esc(d.answer) + (d.items && d.items.length ? '<div style="margin-top:6px">' + d.items.map(function (x) { return '<div class="it"><span>' + esc(x.name) + '</span><span>' + esc(x.detail) + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
       meter(Number(d.used_paise), Number(d.cap_paise));
@@ -79,6 +86,8 @@
   var SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
   var V = null;
   function inp() { return document.getElementById('phai-in'); }
+  /* the box grows to 4 lines; after that the oldest words scroll up and the newest stay in sight */
+  function grow() { var t = inp(); if (!t) return; t.style.height = '40px'; t.style.height = Math.min(96, t.scrollHeight + 2) + 'px'; t.scrollTop = t.scrollHeight; }
   function fmt(ms) { var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
   async function startRec() {
     if (V || S.busy) return;
@@ -101,7 +110,7 @@
     V.tick = setInterval(function () {
       if (!V) return; var ms = V.acc + (V.paused ? 0 : Date.now() - V.t0);
       document.getElementById('phai-tm').textContent = fmt(ms);
-      if (ms >= (V.live ? 60000 : 30000)) voiceEnd(true);
+      if (ms >= 30000) voiceEnd(true);
     }, 250);
   }
   function srStart() {
@@ -110,7 +119,7 @@
       r.onresult = function (e) {
         if (!V) return; var interim = '';
         for (var i = e.resultIndex; i < e.results.length; i++) { var t = e.results[i][0].transcript; if (e.results[i].isFinal) V.finalTxt += (V.finalTxt ? ' ' : '') + t.trim(); else interim += t; }
-        inp().value = (V.finalTxt + (interim ? ' ' + interim : '')).trim();
+        inp().value = V.lastLive = (V.finalTxt + (interim ? ' ' + interim : '')).trim(); grow();
       };
       r.onerror = function (e) { if (V && (e.error === 'not-allowed' || e.error === 'service-not-allowed')) V.live = false; };
       r.onend = function () { if (V && !V.paused && V.live && V.sr === r) { try { r.start(); } catch (x) {} } };
@@ -150,9 +159,17 @@
     var b = document.getElementById('phai-vp'); b.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
     var finish = function () {
       v.stream.getTracks().forEach(function (t) { t.stop(); });
-      if (!send) { inp().value = ''; return; }
-      var t = inp().value.trim();
-      if (t) { inp().value = ''; ask({ text: t, voice_text: true }, '🎤 ' + t); return; }
+      if (!send) { inp().value = ''; grow(); return; }
+      var t = inp().value.trim(), live = String(v.lastLive || '').trim();
+      inp().value = ''; grow();
+      /* the shop corrected the words by hand: send exactly that */
+      if (t && t !== live) { ask({ text: t, voice_text: true }, '🎤 ' + t); return; }
+      /* otherwise Sarvam hears the recording (with the shop's medicine names), the live words are only a back-up */
+      if (ms >= 700 && v.chunks.length && ms <= 30000) {
+        var blob0 = new Blob(v.chunks, { type: (v.rec && v.rec.mimeType) || 'audio/webm' }), fr0 = new FileReader();
+        fr0.onload = function () { ask({ audio_base64: String(fr0.result), mime: blob0.type, duration_ms: ms, hint_text: t }, null); }; fr0.readAsDataURL(blob0); return;
+      }
+      if (t) { ask({ text: t, voice_text: true }, '🎤 ' + t); return; }
       if (ms < 700 || !v.chunks.length) { add('<div class="a er">কিছু শোনা যায়নি। আবার 🎤 চেপে বলুন।</div>'); return; }
       var blob = new Blob(v.chunks, { type: (v.rec && v.rec.mimeType) || 'audio/webm' });
       var fr = new FileReader(); fr.onload = function () { ask({ audio_base64: String(fr.result), mime: blob.type, duration_ms: Math.min(ms, 30000) }, null); }; fr.readAsDataURL(blob);
@@ -170,6 +187,15 @@
   }
   /* ---------- step 2: actions. Each one shows a preview; nothing happens until Yes. ---------- */
   function has(f) { return typeof window[f] === 'function'; }
+  /* names the recogniser should expect: distributors, medicines in the cart, then medicines in stock */
+  function keyterms() {
+    var seen = {}, out = [];
+    function put(n) { n = String(n || '').trim(); var k = n.toLowerCase(); if (n && !seen[k] && out.length < 100) { seen[k] = 1; out.push(n); } }
+    (SUPN || []).slice(0, 20).forEach(put);
+    (window.CART || []).forEach(function (c) { var m = window.MEDMAP && MEDMAP[c.medicine_id]; if (m) put(m.name); });
+    (window.MEDS || []).filter(function (m) { return m.is_active !== false && Number(m.stock) > 0; }).forEach(function (m) { put(m.name); });
+    return out;
+  }
   function meds() { return (window.MEDS || []).filter(function (m) { return m.is_active !== false; }); }
   function per(m) { return /^(tab|tablet|cap|capsule)$/i.test(m.unit || '') ? Math.max(1, Number(m.pack_size) || 10) : 1; }
   function units(m, it) { var p = per(m), q = Number(it.qty) || 1; return p > 1 && it.unit !== 'tablet' ? q * p : q; }
@@ -323,6 +349,37 @@
       if (d.disabled) { box.innerHTML = '<div class="a warn">ভর্তি রোগীর (IPD) বিলে ডিসকাউন্ট দেওয়া যায় না।</div>'; return; }
       box.innerHTML = '';
       confirmCard(box, 'এখনকার বিলে ' + p.discount_pct + '% ডিসকাউন্ট দেব?', '', '✓ দাও', function () { d.value = p.discount_pct; if (has('posRender')) posRender(); if (has('dTab')) dTab('pos'); return p.discount_pct + '% ডিসকাউন্ট বসানো হয়েছে।'; });
+    },
+    bill_customer: async function (p, box) {
+      var n = document.getElementById('c-name'), ph = document.getElementById('c-phone');
+      if (!n || !ph) throw new Error('বিলিং অংশ লোড হয়নি।');
+      if (window.KIND === 'ipd' && has('posKind')) posKind('walkin');
+      if (!p.customer && !p.phone) { box.innerHTML = '<div class="a">কাস্টমারের নাম আর মোবাইল নম্বর বলুন।</div>'; return; }
+      var ok = !p.phone || /^[6-9]\d{9}$/.test(p.phone);
+      box.innerHTML = '';
+      confirmCard(box, 'বিলে কাস্টমার বসাব?', (p.customer ? '<div class="it"><span>নাম</span><span>' + esc(p.customer) + '</span></div>' : '') + (p.phone ? '<div class="it"><span>মোবাইল</span><span>' + esc(p.phone) + (ok ? '' : ' <b class="warn">(১০ সংখ্যা, ৬–৯ দিয়ে শুরু হওয়া দরকার)</b>') + '</span></div>' : ''), '✓ বসাও', function () {
+        if (p.customer) { n.value = p.customer; try { n.dispatchEvent(new Event('input')); } catch (e) {} }
+        if (p.phone) { ph.value = p.phone; if (has('deptPhoneInput')) deptPhoneInput(ph); }
+        if (has('dTab')) dTab('pos');
+        setTimeout(function () { var dd = document.querySelectorAll('.dd'); dd.forEach(function (x) { if (x.style) x.style.display = 'none'; }); }, 50);
+        return 'বিলে নাম আর নম্বর বসানো হয়েছে। এবার "বিল সেভ করো" বলুন, অথবা Bill চাপুন।';
+      }, !ok);
+    },
+    bill_save: async function (p, box) {
+      if (!has('posSave')) throw new Error('বিলিং অংশ লোড হয়নি।');
+      var items = (window.CART || []).filter(function (c) { return c.qty > 0; });
+      if (!items.length) { box.innerHTML = '<div class="a">কার্টে কোনো ওষুধ নেই। আগে বলুন কী বিল করবেন।</div>'; return; }
+      var name = (document.getElementById('c-name') || {}).value || '', tot = has('posCalc') ? posCalc() : 0;
+      if (p.pay_mode && has('posPay')) posPay(p.pay_mode);
+      var pay = (document.getElementById('c-pay') || {}).value || 'cash';
+      box.innerHTML = '';
+      confirmCard(box, 'বিল সেভ করব?', '<div class="it"><span>কাস্টমার</span><span>' + esc(name || 'নাম নেই') + '</span></div><div class="it"><span>ওষুধ</span><span>' + items.length + 'টা</span></div>' + (tot ? '<div class="it"><span>মোট</span><span>' + money(tot) + '</span></div>' : '') + '<div class="it"><span>পেমেন্ট</span><span>' + esc(pay.toUpperCase()) + '</span></div>', '✓ বিল সেভ করো', async function () {
+        if (has('dTab')) dTab('pos');
+        await posSave();
+        var err = document.getElementById('pos-err'); if (err && err.textContent.trim()) throw new Error(err.textContent.trim());
+        if ((window.CART || []).length) throw new Error('বিল সেভ হয়নি, স্ক্রিনে দেখুন।');
+        return 'বিল সেভ হয়েছে।';
+      }, !name);
     },
     refill: async function (p, box) {
       var days = Number(p.days) || 0;
