@@ -10,7 +10,7 @@
   var S = { open: false, rec: null, chunks: [], t0: 0, timer: null, busy: false };
   var css = '#phai-btn{position:fixed;left:18px;bottom:18px;z-index:900;border:0;border-radius:28px;padding:12px 18px;background:#0f766e;color:#fff;font:600 15px system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer}'
     + '#phai{position:fixed;left:18px;bottom:76px;z-index:901;width:min(380px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 110px));display:none;flex-direction:column;background:#fff;color:#1f2933;border:1px solid #d9e2ec;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.18);font:14px/1.45 system-ui,sans-serif;overflow:hidden}'
-    + '#phai.on{display:flex}#phai .hd{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #eef2f6;font-weight:700}#phai .hd small{font-weight:500;color:#52606d}'
+    + '#phai.on{display:flex}#phai .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid #eef2f6;font-weight:700}#phai .hd>span:first-child{min-width:0}#phai .hd>span:last-child{display:flex;flex-shrink:0;white-space:nowrap}#phai .hd small{display:block;font-weight:500;color:#52606d;font-size:12px}'
     + '#phai .bd{flex:1;overflow:auto;padding:12px 14px}#phai .q{background:#f0f4f8;border-radius:10px;padding:8px 10px;margin:8px 0 4px;align-self:flex-end}#phai .a{padding:4px 2px 8px}#phai .it{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed #e4e7eb;padding:3px 0;font-size:13px}#phai .it span:last-child{color:#52606d;text-align:right}'
     + '#phai .ft{display:flex;gap:8px;padding:10px;border-top:1px solid #eef2f6}#phai input{flex:1;min-width:0;border:1px solid #cbd2d9;border-radius:10px;padding:9px 10px;font:inherit}#phai button.b{border:0;border-radius:10px;padding:0 12px;background:#0f766e;color:#fff;font:inherit;font-weight:600;cursor:pointer}#phai button.mic{background:#e6fffa;color:#0f766e;border:1px solid #99e2d6}#phai button.mic.rec{background:#c81e1e;color:#fff;border-color:#c81e1e}'
     + '#phai .card{border:1px solid #d9e2ec;border-radius:12px;padding:10px;margin:6px 0}#phai .card h4{margin:0 0 6px;font-size:14px}#phai .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}#phai .row button{border:0;border-radius:10px;padding:8px 12px;font:600 13px system-ui;cursor:pointer;background:#0f766e;color:#fff}#phai .row button.no{background:#f0f4f8;color:#1f2933}#phai .row button:disabled{opacity:.5}#phai .warn{color:#b45309;font-size:13px}#phai .ok{color:#0f766e;font-weight:600}'
@@ -41,19 +41,43 @@
     p.querySelector('#phai-vp').onclick = voicePause;
     p.querySelector('#phai-vs').onclick = function () { voiceEnd(true); };
     p.querySelector('#phai-set').onclick = settings;
+    p.querySelector('#phai-use').style.cursor = 'pointer'; p.querySelector('#phai-use').onclick = settings;
     p.querySelector('#phai-side').onclick = function () { var r = !document.body.classList.contains('phai-r'); document.body.classList.toggle('phai-r', r); try { localStorage.setItem('phai-side', r ? 'r' : 'l'); } catch (e) {} };
     try { if (localStorage.getItem('phai-side') === 'r') document.body.classList.add('phai-r'); } catch (e) {}
   }
   function bd() { return document.getElementById('phai-bd'); }
   function add(html) { var d = el('div', null, html); bd().appendChild(d); bd().scrollTop = 1e9; return d; }
   function meter(used, cap) {
+    if (VQ) return meterV(VQ);
     var pct = cap ? Math.min(100, used / cap * 100) : 0;
     document.getElementById('phai-mt').style.width = pct + '%';
     document.getElementById('phai-mt').style.background = pct >= 80 ? '#c81e1e' : '#0f766e';
     document.getElementById('phai-use').textContent = '· এই মাসে ' + Math.round(pct) + '% ব্যবহার';
   }
+  /* voice minutes of the shop's plan: Basic 300, Premium 900, Custom as set by AuraScale, plus minutes bought */
+  var VQ = null;
+  function vNums(v) { var allow = (Number(v.free_min) || 0) + (Number(v.topup_min) || 0), usedM = (Number(v.used_sec) || 0) / 60; return { allow: allow, used: usedM, left: Math.max(0, allow - usedM) }; }
+  function meterV(v) {
+    VQ = v; var n = vNums(v), pct = n.allow ? Math.min(100, n.used / n.allow * 100) : 100;
+    document.getElementById('phai-mt').style.width = pct + '%';
+    document.getElementById('phai-mt').style.background = pct >= 80 ? '#c81e1e' : '#0f766e';
+    document.getElementById('phai-use').textContent = (v.plan_name || 'Basic') + ' · ভয়েস ' + Math.floor(n.used) + '/' + n.allow + ' মিনিট';
+    var mic = document.getElementById('phai-mic'); if (mic) { mic.style.opacity = n.left <= 0 ? '.45' : '1'; mic.title = n.left <= 0 ? 'এই মাসের ভয়েস মিনিট শেষ' : 'বলুন'; }
+  }
+  function voiceLocked() { return VQ && vNums(VQ).left <= 0; }
+  function lockCard() {
+    var v = VQ || {}, rate = Number(v.extra_rate) || 1, gst = Number(v.gst_pct) || 18, mins = 60, amt = Math.round(mins * rate * (1 + gst / 100) * 100) / 100;
+    var shop = (window.DEPT && DEPT.clinic && DEPT.clinic.name) || '';
+    var upi = 'upi://pay?pa=8017465987-3@ybl&pn=AuraScale&am=' + amt.toFixed(2) + '&cu=INR&tn=' + encodeURIComponent('Voice ' + mins + ' min ' + shop).slice(0, 80);
+    var wa = 'https://wa.me/918017465987?text=' + encodeURIComponent('AuraScale: ' + shop + ' - ' + mins + ' voice minutes kinechi, ₹' + amt + ' UPI te dilam. UTR: ');
+    add('<div class="card"><h4>এই মাসের ভয়েস মিনিট শেষ (' + esc(v.plan_name || 'Basic') + ', ' + (Number(v.free_min) || 0) + ' মিনিট)</h4>'
+      + '<div>লিখে প্রশ্ন আর অ্যাপের বাকি সব আগের মতোই চলবে। ভয়েস আবার চালু করতে:</div>'
+      + '<div class="row"><a class="b" style="text-decoration:none;border-radius:10px;padding:8px 12px;background:#0f766e;color:#fff;font:600 13px system-ui" href="' + upi + '">' + mins + ' মিনিট কিনুন · ₹' + amt + '</a>'
+      + '<a class="b" style="text-decoration:none;border-radius:10px;padding:8px 12px;background:#f0f4f8;color:#1f2933;font:600 13px system-ui" href="' + wa + '" target="_blank" rel="noopener">পেমেন্টের পর জানান</a></div>'
+      + '<div class="tiny" style="margin-top:6px">বাড়তি ভয়েস ₹' + rate + '/মিনিট + ' + gst + '% GST। পেমেন্টের পর AuraScale মিনিট যোগ করে দেবে। বেশি লাগলে Premium প্ল্যান (৯০০ মিনিট) নিন: ওপরের মেনু → Subscription &amp; plans।</div></div>');
+  }
   async function status() {
-    try { var r = await _supa.rpc('ph_ai_status', { p_clinic: _clinicId }); if (!r.error && r.data) meter(Number(r.data.used_paise), Number(r.data.cap_paise)); } catch (e) {}
+    try { var r = await _supa.rpc('ph_ai_status', { p_clinic: _clinicId }); if (!r.error && r.data) { if (r.data.voice) meterV(r.data.voice); else meter(Number(r.data.used_paise), Number(r.data.cap_paise)); } } catch (e) {}
   }
   function send() { var i = document.getElementById('phai-in'), t = i.value.trim(); if (!t) return; i.value = ''; grow(); ask({ text: t }, t); }
   async function ask(body, shown) {
@@ -68,11 +92,12 @@
       var r = await _supa.functions.invoke('ph-assistant', { body: body });
       var d = r.data; if (r.error) { try { d = await r.error.context.json(); } catch (e) { d = null; } }
       if (!d || !d.ok) {
+        if (d && d.reason === 'voice_limit') { if (d.voice) meterV(d.voice); w.remove(); lockCard(); return; }
         var why = d && d.reason, msg = { monthly_limit: 'এই মাসের AI ব্যবহারের সীমা শেষ। অ্যাপের বাকি সব আগের মতো চলবে; পরের মাসে আবার চালু হবে।', sarvam_key_not_set: 'AI এখনও চালু হয়নি (সার্ভারে key বসানো বাকি)।', stt_failed: 'কথাটা বোঝা গেল না। আবার একটু স্পষ্ট করে বলুন।', audio_too_long: '৩০ সেকেন্ডের মধ্যে বলুন।', not_allowed: 'এই দোকানের AI ব্যবহারের অনুমতি নেই।' }[why] || 'এখন উত্তর দেওয়া গেল না। একটু পরে আবার চেষ্টা করুন।';
         w.innerHTML = '<div class="a er">' + esc(msg) + '</div>'; return;
       }
       if (!shown && d.transcript) w.insertAdjacentHTML('beforebegin', '<div class="q">🎤 ' + esc(d.transcript) + '</div>');
-      meter(Number(d.used_paise), Number(d.cap_paise)); LASTI = d.intent || '';
+      if (d.voice) meterV(d.voice); else meter(Number(d.used_paise), Number(d.cap_paise)); LASTI = d.intent || '';
       if (d.parsed && ACT[d.intent]) { w.innerHTML = ''; try { d.parsed._said = d.transcript || ''; await ACT[d.intent](d.parsed, w); } catch (e) { w.innerHTML = '<div class="a er">' + esc('এটা করা গেল না: ' + (e && e.message || e)) + '</div>'; } return; }
       w.innerHTML = '<div class="a">' + esc(d.answer) + (d.items && d.items.length ? '<div style="margin-top:6px">' + d.items.map(function (x) { return '<div class="it"><span>' + esc(x.name) + '</span><span>' + esc(x.detail) + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
       meter(Number(d.used_paise), Number(d.cap_paise));
@@ -91,6 +116,7 @@
   function fmt(ms) { var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
   async function startRec() {
     if (V || S.busy) return;
+    if (voiceLocked()) { lockCard(); return; }
     var stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
     catch (e) { add('<div class="a er">মাইক্রোফোন চালু করা গেল না। ব্রাউজারে মাইকের অনুমতি দিন।</div>'); return; }
@@ -182,6 +208,14 @@
     var old = document.getElementById('phai-setbox'); if (old) { old.remove(); return; }
     var owner = window.DEPT && DEPT.role === 'owner', on = autoOn();
     var box = el('div', { class: 'set', id: 'phai-setbox' }, '<b>সেটিং</b><label style="margin-top:6px"><input type="checkbox" id="phai-auto"' + (on ? ' checked' : '') + (owner ? '' : ' disabled') + '/> <span><b>সরাসরি মোড:</b> কমান্ড দিলেই অর্ডার পাঠানো, কার্টে বসানো, ডিসকাউন্ট আর রিফিল নিজে থেকে হয়ে যাবে, আলাদা বোতাম টিপতে হবে না।<br><span class="tiny">নাম পরিষ্কার না বুঝলে, একই নামে কয়েকজন থাকলে, বা নাম ছাড়া "কম স্টকের অর্ডার" বললে তখনও জিজ্ঞেস করবে। শুধু এই ফোন/কম্পিউটারে চালু হবে।' + (owner ? '' : ' শুধু মালিক চালু করতে পারবেন।') + '</span></span></label>');
+    if (VQ) { var n = vNums(VQ), extra = (Number(VQ.topup_min) || 0) * (Number(VQ.extra_rate) || 0);
+      box.insertAdjacentHTML('afterbegin', '<b>প্ল্যান আর ভয়েস (এই মাস)</b><div class="it"><span>প্ল্যান</span><span>' + esc(VQ.plan_name || 'Basic') + '</span></div>'
+        + '<div class="it"><span>মাসে ফ্রি ভয়েস</span><span>' + (Number(VQ.free_min) || 0) + ' মিনিট</span></div>'
+        + '<div class="it"><span>ব্যবহার হয়েছে</span><span>' + Math.floor(n.used) + ' মিনিট</span></div>'
+        + '<div class="it"><span>বাকি</span><span>' + Math.floor(n.left) + ' মিনিট</span></div>'
+        + (VQ.topup_min ? '<div class="it"><span>বাড়তি কেনা</span><span>' + VQ.topup_min + ' মিনিট · ₹' + extra.toFixed(2) + ' + GST</span></div>' : '')
+        + '<div class="it"><span>বাড়তি ভয়েসের দাম</span><span>₹' + (Number(VQ.extra_rate) || 0) + '/মিনিট + GST</span></div>'
+        + '<div style="height:8px;background:#eef2f6;border-radius:6px;margin:8px 0 10px"><i style="display:block;height:8px;border-radius:6px;width:' + (n.allow ? Math.min(100, n.used / n.allow * 100) : 100) + '%;background:' + (n.left / Math.max(1, n.allow) < 0.2 ? '#c81e1e' : '#0f766e') + '"></i></div>'); }
     bd().insertBefore(box, bd().firstChild);
     var cb = box.querySelector('#phai-auto'); cb.onchange = function () { try { localStorage.setItem('phai-auto-' + _clinicId, cb.checked ? '1' : '0'); } catch (e) {} add('<div class="a ok">' + (cb.checked ? '⚡ সরাসরি মোড চালু।' : 'সরাসরি মোড বন্ধ। প্রতিটা কাজের আগে জিজ্ঞেস করবে।') + '</div>'); };
   }
