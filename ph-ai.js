@@ -6,6 +6,7 @@
    Needs: SQL ph-ai-1.sql, Edge Function ph-assistant, secret SARVAM_API_KEY. Uses _supa and _clinicId from the page. */
 (function () {
   if (window.__phAI) return; window.__phAI = true;
+  var SUPN = null;
   var S = { open: false, rec: null, chunks: [], t0: 0, timer: null, busy: false };
   var css = '#phai-btn{position:fixed;right:18px;bottom:18px;z-index:900;border:0;border-radius:28px;padding:12px 18px;background:#0f766e;color:#fff;font:600 15px system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer}'
     + '#phai{position:fixed;right:18px;bottom:76px;z-index:901;width:min(380px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 110px));display:none;flex-direction:column;background:#fff;color:#1f2933;border:1px solid #d9e2ec;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.18);font:14px/1.45 system-ui,sans-serif;overflow:hidden}'
@@ -22,7 +23,7 @@
     var st = el('style', null, css); document.head.appendChild(st);
     var btn = el('button', { id: 'phai-btn', type: 'button', title: 'AuraScale AI' }, '✦ AI সহকারী'); document.body.appendChild(btn);
     var p = el('div', { id: 'phai', role: 'dialog', 'aria-label': 'AuraScale AI' });
-    p.innerHTML = '<div class="hd"><span>AuraScale AI <small id="phai-use"></small></span><span><button type="button" class="b" id="phai-set" title="Settings" style="background:#fff;color:#52606d;padding:2px 8px">⚙</button><button type="button" class="b" id="phai-x" style="background:#fff;color:#52606d;padding:2px 8px">✕</button></span></div><div class="mt"><i id="phai-mt" style="width:0"></i></div>'
+    p.innerHTML = '<div class="hd"><span>AuraScale AI <small id="phai-use"></small></span><span><button type="button" class="b" id="phai-set" title="সেটিং" style="background:#e6fffa;color:#0f766e;border:1px solid #99e2d6;padding:3px 10px;margin-right:6px;font-size:13px">⚙ সেটিং</button><button type="button" class="b" id="phai-x" style="background:#fff;color:#52606d;padding:2px 8px">✕</button></span></div><div class="mt"><i id="phai-mt" style="width:0"></i></div>'
       + '<div class="bd" id="phai-bd"><div class="a">বাংলা বা ইংরেজিতে লিখুন, অথবা 🎤 চেপে বলুন, শেষ হলে ↑ চাপুন। স্টক, মেয়াদ, বিক্রি জানতে পারেন; অর্ডার, বিল, ডিসকাউন্ট আর রিফিলও বলতে পারেন। কিছু পাঠানো বা বদলানোর আগে আপনাকে দেখিয়ে জিজ্ঞেস করবে।<div class="ex" id="phai-ex"></div></div></div>'
       + '<div class="ft" id="phai-ft"><div class="r1"><button type="button" class="b mic" id="phai-mic" title="বলুন">🎤</button><input id="phai-in" placeholder="যেমন: কোন ওষুধ কম আছে?" maxlength="300"/><button type="button" class="b" id="phai-go">পাঠান</button></div>'
       + '<div class="vb"><button type="button" class="cb" id="phai-vx" title="বাতিল"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><canvas id="phai-wave" width="400" height="68"></canvas><span class="tm" id="phai-tm">0:00</span><button type="button" class="cb" id="phai-vp" title="থামান"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button><button type="button" class="cb send" id="phai-vs" title="পাঠান"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div>';
@@ -56,6 +57,7 @@
     var w = add('<div class="a">…</div>');
     try {
       body.clinic_id = _clinicId;
+      try { if (!SUPN) SUPN = (await supList()).map(function (s) { return s.name; }); body.suppliers = SUPN.slice(0, 80); } catch (e) {}
       var r = await _supa.functions.invoke('ph-assistant', { body: body });
       var d = r.data; if (r.error) { try { d = await r.error.context.json(); } catch (e) { d = null; } }
       if (!d || !d.ok) {
@@ -246,13 +248,17 @@
     var r = await _supa.functions.invoke('pharmacy-order-send', { body: { clinic_id: _clinicId, supplier: { name: sup.name, phone: sup.phone }, lines: lines } });
     var d = r.data; if (r.error) { try { d = await r.error.context.json(); } catch (e) { d = null; } }
     if (!d || !d.ok) throw new Error('পাঠানো গেল না: ' + ((d && (d.message || d.reason)) || 'Re-order স্ক্রিন থেকে চেষ্টা করুন'));
-    return 'অর্ডার ' + esc(d.order_no || '') + ' পাঠানো হয়েছে ' + esc(sup.name) + '-এর WhatsApp-এ (' + esc(d.sent_to || sup.phone) + ')।';
+    var nr = lines.filter(function (l) { return !(Number(l.rate) > 0); }).map(function (l) { return l.name; });
+    return 'অর্ডার ' + esc(d.order_no || '') + ' পাঠানো হয়েছে ' + esc(sup.name) + '-এর WhatsApp-এ (' + esc(d.sent_to || sup.phone) + ')।'
+      + (nr.length ? '<div class="warn" style="font-weight:400;margin-top:4px">⚠ এগুলোর আগের কেনা দাম ছিল না, ডিস্ট্রিবিউটর দাম জানাবে: ' + esc(nr.join(', ')) + '</div>' : '');
   }
   function orderPreview(box, sup, rows, noAuto) {
     var lines = rows.map(function (r) { var q = units(r.m, r.it), rt = rateOf(r.m), g = gstOf(r.m); return { m: r.m, name: r.m.name, qty: q, unit: r.m.unit, rate: rt, gst: g, amount: q * rt * (1 + g / 100) }; });
     var tot = lines.reduce(function (a, l) { return a + l.amount; }, 0);
     var body = lines.map(function (l) { return '<div class="it"><span>' + esc(l.name) + '</span><span>' + esc(human(l.m, l.qty)) + (l.rate ? ' · ' + money(l.amount) : '') + '</span></div>'; }).join('')
       + '<div class="it"><b>আনুমানিক মোট</b><b>' + (tot ? money(tot) : 'দাম জানা নেই') + '</b></div>';
+    var noRate = lines.filter(function (l) { return !(l.rate > 0); }).map(function (l) { return l.name; });
+    if (noRate.length) body += '<div class="warn" style="margin-top:6px">⚠ ' + noRate.length + 'টা ওষুধের আগের কেনা দাম নেই, অর্ডারে "Rate to be told" যাবে, মোটে ধরা হয়নি: ' + esc(noRate.join(', ')) + '</div>';
     if (!/^[6-9]\d{9}$/.test(sup.phone || '')) { box.appendChild(el('div', { class: 'card' }, '<h4>' + esc(sup.name) + '</h4>' + body + '<div class="warn">এই ডিস্ট্রিবিউটরের WhatsApp নম্বর সেভ নেই। Re-order স্ক্রিনে নম্বর দিন, তারপর আবার বলুন।</div>')); return; }
     confirmCard(box, esc(sup.name) + ' · WhatsApp ' + esc(sup.phone), body, '✓ অর্ডার পাঠাও', function () { return sendOrder(sup, lines.map(function (l) { return { name: l.name, qty: l.qty, unit: l.unit, rate: l.rate, gst: l.gst }; })); }, noAuto);
   }
