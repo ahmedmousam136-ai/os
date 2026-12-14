@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>প্রেসক্রিপশন যাচাই · AuraScale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f4f8f6;--card:#fff;--ink:#14201b;--mut:#52606d;--line:#dbe7e1;--brand:#0f766e;--brand2:#12976A;--soft:#e6fffa;--warn:#b45309;--bad:#c81e1e}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans Bengali",system-ui,sans-serif}
+  .wrap{max-width:640px;margin:0 auto;padding:16px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .top b{font-size:18px;color:#0b4f3a}.top small{color:var(--mut)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+  .ok{display:inline-flex;align-items:center;gap:6px;background:var(--soft);color:var(--brand);border:1px solid #99e2d6;border-radius:999px;padding:3px 10px;font-weight:700;font-size:13px}
+  h1{font-size:19px;margin:0 0 6px}
+  label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+  input{width:100%;font:inherit;padding:11px 12px;border:1px solid #cbd2d9;border-radius:10px}
+  button{font:700 15px "Noto Sans Bengali",system-ui;border:0;border-radius:12px;padding:12px 16px;background:var(--brand);color:#fff;cursor:pointer;width:100%;margin-top:12px}
+  button:disabled{background:#9fb3c8}
+  .mut{color:var(--mut);font-size:13px}
+  .er{color:var(--bad);font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+  th{background:var(--brand2);color:#fff;text-align:left;padding:8px;font-weight:600}
+  td{padding:8px;border-bottom:1px solid #eef2f0;vertical-align:top}
+  .c{text-align:center}
+  .rx{width:100%;border:1px solid var(--line);border-radius:10px;margin-top:8px}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid #99e2d6;border-top-color:var(--brand);border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes s{to{transform:rotate(360deg)}}
+  .foot{text-align:center;color:var(--mut);font-size:12px;margin:18px 0}
+  .foot a{color:var(--brand);font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><b>AuraScale</b><small>প্রেসক্রিপশন যাচাই</small></div>
+  <div id="app" class="card"><span class="spin"></span>খোলা হচ্ছে…</div>
+  <div class="foot">Powered by <a href="https://os.aurascale.in" target="_blank" rel="noopener">AuraScale</a> · আপনার দোকানেও বিল, স্টক আর WhatsApp এক জায়গায়</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+/* Same project as the app; only the public (anon) key. Everything private comes from the Edge Function rx-access,
+   and only after the patient taps "হ্যাঁ, দেখান" on WhatsApp. */
+var SUPABASE_URL = 'https://qquyqejqrxfhtmidmgkb.supabase.co';
+</script>
+<script src="nh-shared.js?v=20261019z"></script>
+<script>
+(function () {
+  var app = document.getElementById('app'), T = (new URLSearchParams(location.search).get('t') || '').replace(/[^0-9a-f]/gi, '');
+  var FOOD = { before: 'খাবারের আগে', after: 'খাবারের পরে', any: 'যেকোনো সময়' };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function bn(n) { return String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); }
+  function q(v) { v = Number(v) || 0; if (!v) return '—'; return bn(Math.floor(v) || '') + (Math.abs(v % 1 - 0.5) < 0.01 ? '½' : ''); }
+  function day(d) { try { return new Date(d).toLocaleDateString('bn-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }); } catch (e) { return ''; } }
+  async function call(body) {
+    body.token = T;
+    var r = await _supa.functions.invoke('rx-access', { body: body }), d = r.data;
+    if (r.error) { try { d = await r.error.context.json(); } catch (e) { d = null; } }
+    return d || { ok: false, reason: 'network' };
+  }
+  function store(k, v) { try { if (v === undefined) return JSON.parse(sessionStorage.getItem(k) || 'null'); sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
+  var WHY = { not_found: 'এই QR কোডের কোনো প্রেসক্রিপশন পাওয়া গেল না, অথবা দোকান এটা বন্ধ করে দিয়েছে।', too_many: 'আজ এই প্রেসক্রিপশনের জন্য অনেকবার অনুমতি চাওয়া হয়েছে। কাল আবার চেষ্টা করুন।', no_phone: 'এই বিলে রোগীর WhatsApp নম্বর নেই, তাই অনুমতি চাওয়া যাচ্ছে না।', not_configured: 'WhatsApp পাঠানোর ব্যবস্থা এখনো চালু হয়নি।', webhook_error: 'WhatsApp পাঠানো গেল না, একটু পরে আবার চেষ্টা করুন।', network: 'ইন্টারনেট দেখে আবার চেষ্টা করুন।' };
+
+  async function start() {
+    if (!T) { app.innerHTML = '<p class="er">QR কোডটা ঠিকমতো পড়া যায়নি। আবার স্ক্যান করুন।</p>'; return; }
+    var saved = store('rx-' + T);
+    if (saved && saved.id) return wait(saved);
+    var d = await call({ action: 'look' });
+    if (!d.ok) { app.innerHTML = '<p class="er">' + esc(WHY[d.reason] || 'খোলা গেল না।') + '</p>'; return; }
+    app.innerHTML = '<span class="ok">✓ AuraScale-এ নথিভুক্ত</span><h1 style="margin-top:10px">প্রেসক্রিপশন আর ওষুধের তালিকা</h1>'
+      + '<p class="mut">' + esc(d.shop) + ' থেকে ' + esc(day(d.date)) + ' তারিখে দেওয়া। রোগীর তথ্য গোপন, তাই <b>রোগীর অনুমতি</b> ছাড়া দেখা যাবে না। অনুমতি চাইলে রোগীর WhatsApp-এ (' + esc(d.to) + ') একটা মেসেজ যাবে। রোগী "হ্যাঁ, দেখান" চাপলে এই পাতায় নিজে থেকে খুলে যাবে।</p>'
+      + '<label>আপনার দোকানের নাম (রোগী এই নাম দেখবেন)</label><input id="shop" maxlength="80" placeholder="যেমন: সেবা মেডিক্যাল, ডায়মন্ড হারবার">'
+      + '<button id="ask">রোগীর কাছে অনুমতি চান</button><p id="msg" class="mut"></p>';
+    var inp = document.getElementById('shop'); try { inp.value = localStorage.getItem('rx-shop') || ''; } catch (e) {}
+    document.getElementById('ask').onclick = async function () {
+      var b = this, m = document.getElementById('msg'), name = inp.value.trim();
+      if (name.length < 2) { m.innerHTML = '<span class="er">দোকানের নাম লিখুন।</span>'; inp.focus(); return; }
+      try { localStorage.setItem('rx-shop', name); } catch (e) {}
+      b.disabled = true; b.textContent = 'পাঠানো হচ্ছে…';
+      var r = await call({ action: 'ask', shop: name });
+      if (!r.ok) { b.disabled = false; b.textContent = 'রোগীর কাছে অনুমতি চান'; m.innerHTML = '<span class="er">' + esc(WHY[r.reason] || 'পাঠানো গেল না।') + '</span>'; return; }
+      var s = { id: r.id, secret: r.secret, to: r.to, at: Date.now() }; store('rx-' + T, s); wait(s);
+    };
+  }
+  async function wait(s) {
+    app.innerHTML = '<span class="spin"></span><b>রোগীর অনুমতির অপেক্ষা…</b><p class="mut">রোগীর WhatsApp-এ (' + esc(s.to) + ') মেসেজ গেছে। রোগীকে বলুন মেসেজে <b>"হ্যাঁ, দেখান"</b> চাপতে। এই পাতা খোলা রাখুন।</p>';
+    var tries = 0;
+    (async function poll() {
+      var d = await call({ action: 'status', id: s.id, secret: s.secret });
+      if (d.ok && d.status === 'allowed') return show(d);
+      if (d.ok && d.status === 'denied') { store('rx-' + T, {}); app.innerHTML = '<p class="er">রোগী দেখানোর অনুমতি দেননি।</p>'; return; }
+      if (d.ok && d.status === 'expired') { store('rx-' + T, {}); app.innerHTML = '<p class="mut">দেখার ৩০ মিনিট শেষ। আবার দেখতে হলে পাতাটা রিফ্রেশ করে আবার অনুমতি চান।</p>'; return; }
+      if (!d.ok && d.reason === 'no_request') { store('rx-' + T, {}); return start(); }
+      if (++tries > 200) { app.innerHTML = '<p class="mut">অনেকক্ষণ উত্তর আসেনি। রোগী মেসেজটা পেয়েছেন কিনা দেখে পাতাটা রিফ্রেশ করুন।</p>'; return; }
+      setTimeout(poll, 4000);
+    })();
+  }
+  function show(d) {
+    var rows = (d.dose && d.dose.length ? d.dose : (d.items || []).map(function (i) { return { name: i.name }; })).map(function (p) {
+      return '<tr><td><b>' + esc(p.name) + '</b>' + (p.note ? '<div class="mut">' + esc(p.note) + '</div>' : '') + '</td><td class="c">' + q(p.m) + '</td><td class="c">' + q(p.a) + '</td><td class="c">' + q(p.n) + '</td><td>' + esc(FOOD[p.food] || '—') + '</td><td class="c">' + (p.days ? bn(p.days) + ' দিন' : '—') + '</td></tr>';
+    }).join('');
+    app.innerHTML = '<span class="ok">✓ রোগী অনুমতি দিয়েছেন · AuraScale-এ যাচাই করা</span>'
+      + '<h1 style="margin-top:10px">রোগী: ' + esc(d.patient) + '</h1>'
+      + '<p class="mut">দিয়েছে: <b>' + esc(d.shop) + '</b> · বিল ' + esc(d.bill_no) + ' · ' + esc(day(d.date)) + (d.doctor ? ' · ডাক্তার: ' + esc(d.doctor) : '') + '</p>'
+      + (d.photo ? '<h3 style="margin:14px 0 0">ডাক্তারের আসল প্রেসক্রিপশন</h3><img class="rx" src="' + esc(d.photo) + '" alt="প্রেসক্রিপশন">' : '<p class="mut">এই বিলে প্রেসক্রিপশনের ছবি নেই।</p>')
+      + '<h3 style="margin:16px 0 0">ওষুধ আর খাওয়ার নিয়ম (দোকানে লেখা)</h3><table><tr><th>ওষুধ</th><th class="c">সকাল</th><th class="c">দুপুর</th><th class="c">রাত</th><th>কখন</th><th class="c">দিন</th></tr>' + rows + '</table>'
+      + '<p class="mut" style="margin-top:12px">ওষুধ দেওয়ার আগে আসল প্রেসক্রিপশন মিলিয়ে নিন। এই পাতা ' + esc(new Date(d.view_until).toLocaleTimeString('bn-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })) + ' পর্যন্ত খোলা থাকবে।</p>';
+  }
+  start();
+})();
+</script>
+</body>
+</html>
