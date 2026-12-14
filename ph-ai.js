@@ -20,7 +20,7 @@
     + '#phai .ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#phai .ex button{border:1px solid #cbd2d9;background:#fff;border-radius:14px;padding:4px 10px;font:12px system-ui;cursor:pointer}#phai .er{color:#c81e1e}#phai .mt{height:4px;background:#eef2f6}#phai .mt i{display:block;height:4px;background:#0f766e}';
   function el(t, a, h) { var e = document.createElement(t); if (a) for (var k in a) e.setAttribute(k, a[k]); if (h != null) e.innerHTML = h; return e; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  var EX = ['কোন ওষুধ কম আছে?', 'আজকের বিক্রি কত?', 'ডিস্ট্রিবিউটরের লিস্ট দাও', 'কম স্টকের অর্ডার বানাও'];
+  var EX = ['কোন ওষুধ কম আছে?', 'আজকের বিক্রি কত?', 'ডিস্ট্রিবিউটরের লিস্ট দাও', 'কম স্টকের অর্ডার বানাও', 'আজ যারা ওষুধ নিয়েছে সবাইকে ৩০ দিন পরে রিফিল দাও'];
   function build() {
     var st = el('style', null, css); document.head.appendChild(st);
     var btn = el('button', { id: 'phai-btn', type: 'button', title: 'AuraScale AI' }, '✦ AI সহকারী'); document.body.appendChild(btn);
@@ -493,6 +493,68 @@
         if (phn && waEl && waEl.checked) { waWatch(box); return 'বিল সেভ হয়েছে। WhatsApp-এ পাঠানো হচ্ছে…' + (rd ? ' রিফিল রিমাইন্ডার ' + rd + ' দিন পরে।' : ''); }
         return 'বিল সেভ হয়েছে।';
       }, !name && !p._asked);
+    },
+    /* "Cetirizine রাতে একটা খাবারের পরে পাঁচ দিন": the shop's own words from the prescription, put on the bill's Bengali page */
+    dose: async function (p, box) {
+      if (!window.PHDOSE) throw new Error('নিয়মের অংশ লোড হয়নি। পাতাটা Ctrl+Shift+R দিয়ে আবার খুলুন।');
+      var cart = (window.CART || []).filter(function (c) { return c.qty > 0; });
+      if (!cart.length) { box.innerHTML = '<div class="a">আগে ওষুধ বিলে বসান, তারপর খাওয়ার নিয়ম বলুন।</div>'; return; }
+      var its = (p.items || []).filter(function (x) { return x.name && (x.m || x.a || x.n || x.food || x.days || x.note); });
+      if (!its.length) { box.innerHTML = '<div class="a">কোন ওষুধ কখন খাবে বলুন, যেমন "Cetirizine রাতে একটা খাবারের পরে পাঁচ দিন"।</div>'; return; }
+      function nm(id) { return ((window.MEDMAP || {})[id] || {}).name || ''; }
+      function key(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+      function find(name) {
+        var k = key(name), w = key(String(name).split(/\s+/)[0]), best = null, sc = 0;
+        cart.forEach(function (c) { var m = key(nm(c.medicine_id)), v = m === k ? 3 : (k.length >= 3 && m.indexOf(k) === 0) || (m.length >= 3 && k.indexOf(m) === 0) ? 2 : (w.length >= 3 && m.indexOf(w) === 0) ? 1 : 0; if (v > sc) { sc = v; best = c; } });
+        return best;
+      }
+      var rows = [], miss = [];
+      its.forEach(function (x) { var c = find(x.name); if (c) rows.push({ c: c, x: x }); else miss.push(x.name); });
+      if (!rows.length && cart.length === 1 && its.length === 1) { rows.push({ c: cart[0], x: its[0] }); miss = []; }
+      if (!rows.length) { box.innerHTML = '<div class="a">বিলে এই ওষুধ পেলাম না: ' + esc(miss.join(', ')) + '। বিলের ওষুধের নাম বলে আবার বলুন।</div>'; return; }
+      var body = rows.map(function (r) { return '<div class="it"><span>' + esc(nm(r.c.medicine_id)) + '</span><span>' + esc(PHDOSE.summary(r.x)) + '</span></div>'; }).join('')
+        + (miss.length ? '<div class="warn">বিলে পাওয়া যায়নি: ' + esc(miss.join(', ')) + '</div>' : '')
+        + '<div class="tiny">এটা বিলের PDF-এ বাংলায় "ওষুধ খাওয়ার নিয়ম" পাতা হয়ে কাস্টমারের কাছে যাবে।</div>';
+      box.innerHTML = '';
+      confirmCard(box, 'খাওয়ার নিয়ম বসাব?', body, '✓ বসাও', function () {
+        rows.forEach(function (r) { PHDOSE.set(r.c.medicine_id, r.x); });
+        var left = cart.filter(function (c) { return !PHDOSE.get(c.medicine_id); }).map(function (c) { return nm(c.medicine_id); });
+        return 'নিয়ম বসানো হয়েছে।' + (left.length ? ' বাকি: ' + esc(left.join(', ')) + '।' : ' সব ওষুধের নিয়ম হয়ে গেছে, এবার নাম আর নম্বর বলুন।');
+      }, !!miss.length);
+    },
+    /* everyone who bought today / yesterday / this week: refill on one date, counted from today */
+    refill_bulk: async function (p, box) {
+      var ymd = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }), t0 = Date.parse(ymd + 'T00:00:00+05:30'), D = 864e5;
+      var R = { today: [t0, t0 + D, 'আজ'], yesterday: [t0 - D, t0, 'গতকাল'], last_7_days: [t0 - 6 * D, t0 + D, 'গত ৭ দিনে'], this_month: [Date.parse(ymd.slice(0, 8) + '01T00:00:00+05:30'), t0 + D, 'এই মাসে'] }[p.period] || [t0, t0 + D, 'আজ'];
+      var r = await _supa.from('ph_sales').select('id,bill_no,patient_name,patient_phone,wa_ok,refill_due,created_at').eq('clinic_id', _clinicId).eq('cancelled', false).eq('kind', 'walkin')
+        .not('patient_phone', 'is', null).gte('created_at', new Date(R[0]).toISOString()).lt('created_at', new Date(R[1]).toISOString()).order('created_at', { ascending: false }).limit(300);
+      if (r.error) throw new Error(r.error.message);
+      var seen = {}, L = (r.data || []).filter(function (s) { var k = String(s.patient_phone || '').slice(-10); if (!/^[6-9]\d{9}$/.test(k) || seen[k]) return false; seen[k] = 1; return true; });
+      if (!L.length) { box.innerHTML = '<div class="a">' + R[2] + ' মোবাইল নম্বর সহ কোনো বিল নেই।</div>'; return; }
+      function draw(days) {
+        box.innerHTML = '';
+        if (!days) {
+          var c0 = el('div', { class: 'card' }, '<h4>' + R[2] + ' ' + L.length + ' জন কাস্টমার। কত দিন পরে রিফিল মেসেজ যাবে?</h4>'), row = el('div', { class: 'row' }); row.style.flexWrap = 'wrap';
+          RD.forEach(function (d) { var b = el('button', { type: 'button' }, d + ' দিন'); b.onclick = function () { draw(d); }; row.appendChild(b); });
+          c0.appendChild(row); box.appendChild(c0); return;
+        }
+        days = refSnap(days) === days ? days : Math.max(1, Math.min(365, Math.round(days)));
+        var due = new Date(t0 + days * D).toLocaleDateString('bn-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+        var ok = L.filter(function (s) { return s.wa_ok; }), no = L.filter(function (s) { return !s.wa_ok; }), had = 0;
+        var body = '<div class="tiny">' + due + ' সকাল ১০:৩০-এ WhatsApp-এ রিফিল মেসেজ যাবে (আজ থেকে ' + days + ' দিন)। কাউকে বাদ দিতে টিক তুলে দিন।</div>'
+          + ok.map(function (s) { var old = s.refill_due && s.refill_due >= ymd; if (old) had++;
+              return '<label class="it" style="cursor:pointer"><span><input type="checkbox" class="rb" value="' + s.id + '"' + (old ? '' : ' checked') + '/> ' + esc(s.patient_name || 'কাস্টমার') + '</span><span>' + esc(String(s.patient_phone).slice(-10)) + (old ? ' · আগে থেকে ' + esc(s.refill_due) : '') + '</span></label>'; }).join('')
+          + (no.length ? '<div class="tiny" style="margin-top:6px">WhatsApp-এ রাজি নন, তাই বাদ: ' + esc(no.map(function (s) { return s.patient_name || String(s.patient_phone).slice(-10); }).join(', ')) + '</div>' : '');
+        if (!ok.length) { box.innerHTML = '<div class="a">' + R[2] + ' যাঁরা কিনেছেন, তাঁদের কেউ WhatsApp-এ রাজি হননি (বিলে "Send bill on WhatsApp" টিক ছিল না)।</div>'; return; }
+        confirmCard(box, R[2] + ' যাঁরা কিনেছেন: ' + ok.length + ' জন', body, '✓ সবার রিফিল সেট করো', async function () {
+          var ids = [].map.call(box.querySelectorAll('.rb:checked'), function (c) { return c.value; });
+          if (!ids.length) throw new Error('কাউকে টিক দেওয়া নেই।');
+          var w = await _supa.rpc('ph_refill_bulk', { p_clinic: _clinicId, p_sale_ids: ids, p_days: days });
+          if (w.error) throw new Error(/function|does not exist/.test(w.error.message) ? 'ডেটাবেসে ph-dose-1.sql চালানো হয়নি।' : w.error.message);
+          return (w.data && w.data.updated) + ' জনের রিফিল সেট হয়েছে। ' + due + ' সকাল ১০:৩০-এ নিজে থেকে মেসেজ যাবে।';
+        }, had > 0 || ok.length > 50);
+      }
+      draw(Number(p.days) || 0);
     },
     refill: async function (p, box) {
       var days = Number(p.days) || 0;
