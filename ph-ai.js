@@ -232,7 +232,10 @@
         + (VQ.topup_min ? '<div class="it"><span>বাড়তি কেনা</span><span>' + VQ.topup_min + ' মিনিট · ₹' + extra.toFixed(2) + ' + GST</span></div>' : '')
         + '<div class="it"><span>বাড়তি ভয়েসের দাম</span><span>₹' + (Number(VQ.extra_rate) || 0) + '/মিনিট + GST</span></div>'
         + '<div style="height:8px;background:#eef2f6;border-radius:6px;margin:8px 0 10px"><i style="display:block;height:8px;border-radius:6px;width:' + (n.allow ? Math.min(100, n.used / n.allow * 100) : 100) + '%;background:' + (n.left / Math.max(1, n.allow) < 0.2 ? '#c81e1e' : '#0f766e') + '"></i></div>'); }
+    var dv = refDef();
+    box.insertAdjacentHTML('beforeend', '<label style="margin-top:8px;display:block"><b>বিলের সঙ্গে রিফিল রিমাইন্ডার (নিজে থেকে):</b> <select id="phai-refill"' + (owner ? '' : ' disabled') + '><option value="0">বন্ধ</option>' + RD.map(function (d) { return '<option value="' + d + '"' + (d === dv ? ' selected' : '') + '>' + d + ' দিন পরে</option>'; }).join('') + '</select><br><span class="tiny">নম্বর থাকা প্রতিটা AI-বিলে এটা বসবে। বিলের সময় "৩০ দিন পরে রিফিল" বললে সেটাই হবে।</span></label>');
     bd().insertBefore(box, bd().firstChild);
+    var rs = box.querySelector('#phai-refill'); rs.onchange = function () { try { localStorage.setItem('phai-refill-' + _clinicId, rs.value); } catch (e) {} add('<div class="a ok">' + (Number(rs.value) ? 'এখন থেকে বিলে ' + rs.value + ' দিন পরে রিফিল রিমাইন্ডার বসবে।' : 'বিলে নিজে থেকে রিফিল বন্ধ।') + '</div>'); };
     var cb = box.querySelector('#phai-auto'); cb.onchange = function () { try { localStorage.setItem('phai-auto-' + _clinicId, cb.checked ? '1' : '0'); } catch (e) {} add('<div class="a ok">' + (cb.checked ? '⚡ সরাসরি মোড চালু।' : 'সরাসরি মোড বন্ধ। প্রতিটা কাজের আগে জিজ্ঞেস করবে।') + '</div>'); };
   }
   /* ---------- step 2: actions. Each one shows a preview; nothing happens until Yes. ---------- */
@@ -267,6 +270,19 @@
     next();
   }
   /* auto mode (Settings in the panel): a clear, single action runs at once; anything unclear still asks */
+  /* refill reminder on the bill: the days said by voice win, else the shop's default from Settings */
+  var RD = [5, 7, 10, 15, 30, 60, 90];
+  function refDef() { try { return Number(localStorage.getItem('phai-refill-' + _clinicId)) || 0; } catch (e) { return 0; } }
+  function refSnap(d) { d = Number(d) || 0; if (!d) return 0; return RD.reduce(function (a, b) { return Math.abs(b - d) < Math.abs(a - d) ? b : a; }); }
+  function refSet(d) { var r = document.getElementById('c-refill'); if (!r) return 0; d = refSnap(d); if (d) r.value = String(d); return Number(r.value) || 0; }
+  function waWatch(box) {   /* the bill screen sends the WhatsApp itself; show its result here too */
+    var t0 = Date.now();
+    (function tick() {
+      var e = document.getElementById('done-pdf'), x = e ? e.textContent.trim() : '';
+      if (x && !/Sending|Making/.test(x) && /WhatsApp|could not|Not sent/.test(x)) { add('<div class="a' + (/✓/.test(x) ? ' ok' : '') + '">' + esc(x.replace(/^PDF saved\.\s*/, '')) + '</div>'); return; }
+      if (Date.now() - t0 < 25000) setTimeout(tick, 700); else add('<div class="a">WhatsApp-এর ফল এখনো আসেনি। বিলের স্ক্রিনে দেখুন।</div>');
+    })();
+  }
   function autoOn() { try { return localStorage.getItem('phai-auto-' + _clinicId) === '1'; } catch (e) { return false; } }
   function confirmCard(box, title, bodyHtml, yesText, onYes, noAuto) {
     var card = el('div', { class: 'card' }, '<h4>' + title + '</h4>' + bodyHtml), row = el('div', { class: 'row' });
@@ -409,10 +425,11 @@
       box.innerHTML = '';
       confirmCard(box, 'বিলে কাস্টমার বসাব?', (p.customer ? '<div class="it"><span>নাম</span><span>' + esc(p.customer) + '</span></div>' : '') + (p.phone ? '<div class="it"><span>মোবাইল</span><span>' + esc(p.phone) + (ok ? '' : ' <b class="warn">(১০ সংখ্যা, ৬–৯ দিয়ে শুরু হওয়া দরকার)</b>') + '</span></div>' : ''), '✓ বসাও', function () {
         if (p.customer) { n.value = p.customer; try { n.dispatchEvent(new Event('input')); } catch (e) {} }
-        if (p.phone) { ph.value = p.phone; if (has('deptPhoneInput')) deptPhoneInput(ph); }
+        if (p.phone) { ph.value = p.phone; if (has('deptPhoneInput')) deptPhoneInput(ph); var wa = document.getElementById('c-wa'); if (wa) wa.checked = true; }
+        var rd = refSet(p.days || refDef());
         if (has('dTab')) dTab('pos');
         setTimeout(function () { var dd = document.querySelectorAll('.dd'); dd.forEach(function (x) { if (x.style) x.style.display = 'none'; }); }, 50);
-        return 'বিলে নাম আর নম্বর বসানো হয়েছে। এবার "বিল সেভ করো" বলুন, অথবা Bill চাপুন।';
+        return 'বিলে নাম আর নম্বর বসানো হয়েছে' + (p.phone && rd ? ', ' + rd + ' দিন পরে রিফিল রিমাইন্ডার' : '') + '। এবার "বিল সেভ করো" বলুন, অথবা Bill চাপুন।';
       }, !ok);
     },
     bill_save: async function (p, box) {
@@ -422,12 +439,16 @@
       var name = (document.getElementById('c-name') || {}).value || '', tot = has('posCalc') ? posCalc() : 0;
       if (p.pay_mode && has('posPay')) posPay(p.pay_mode);
       var pay = (document.getElementById('c-pay') || {}).value || 'cash';
+      var phn = ((document.getElementById('c-phone') || {}).value || '').trim(), waEl = document.getElementById('c-wa');
+      var rd = phn ? refSet(p.days || Number((document.getElementById('c-refill') || {}).value) || refDef()) : 0;
+      var waLine = phn ? '<div class="it"><span>WhatsApp</span><span>' + (waEl && waEl.checked ? 'বিল যাবে ' + esc(phn) + (rd ? ' · রিফিল ' + rd + ' দিন পরে' : '') : 'বন্ধ') + '</span></div>' : '<div class="it"><span>WhatsApp</span><span>নম্বর নেই, যাবে না</span></div>';
       box.innerHTML = '';
-      confirmCard(box, 'বিল সেভ করব?', '<div class="it"><span>কাস্টমার</span><span>' + esc(name || 'নাম নেই') + '</span></div><div class="it"><span>ওষুধ</span><span>' + items.length + 'টা</span></div>' + (tot ? '<div class="it"><span>মোট</span><span>' + money(tot) + '</span></div>' : '') + '<div class="it"><span>পেমেন্ট</span><span>' + esc(pay.toUpperCase()) + '</span></div>', '✓ বিল সেভ করো', async function () {
+      confirmCard(box, 'বিল সেভ করব?', '<div class="it"><span>কাস্টমার</span><span>' + esc(name || 'নাম নেই') + '</span></div><div class="it"><span>ওষুধ</span><span>' + items.length + 'টা</span></div>' + (tot ? '<div class="it"><span>মোট</span><span>' + money(tot) + '</span></div>' : '') + '<div class="it"><span>পেমেন্ট</span><span>' + esc(pay.toUpperCase()) + '</span></div>' + waLine, '✓ বিল সেভ করো', async function () {
         if (has('dTab')) dTab('pos');
         await posSave();
         var err = document.getElementById('pos-err'); if (err && err.textContent.trim()) throw new Error(err.textContent.trim());
         if ((window.CART || []).length) throw new Error('বিল সেভ হয়নি, স্ক্রিনে দেখুন।');
+        if (phn && waEl && waEl.checked) { waWatch(box); return 'বিল সেভ হয়েছে। WhatsApp-এ পাঠানো হচ্ছে…' + (rd ? ' রিফিল রিমাইন্ডার ' + rd + ' দিন পরে।' : ''); }
         return 'বিল সেভ হয়েছে।';
       }, !name);
     },
