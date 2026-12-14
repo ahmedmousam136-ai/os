@@ -398,6 +398,8 @@ async function deptMakePdf(o) {
     }).join('');
     /* o.extra: whole extra pages (html of <div class="pg">…</div>) added at the end, e.g. the pharmacy "how to take" page */
     if (o.extra) out.insertAdjacentHTML('beforeend', o.extra);
+    /* o.before: whole pages put first, e.g. the photo of the doctor's own prescription */
+    if (o.before) out.insertAdjacentHTML('afterbegin', o.before);
     var doc = new window.jspdf.jsPDF({ unit: 'mm', format: o.format || 'a4', compress: true });
     var Wmm = doc.internal.pageSize.getWidth(), Hmm = doc.internal.pageSize.getHeight();
     var pgs = out.querySelectorAll('.pg');
