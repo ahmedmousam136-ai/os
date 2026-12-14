@@ -16,6 +16,17 @@
     + '#phai .card{border:1px solid #d9e2ec;border-radius:12px;padding:10px;margin:6px 0}#phai .card h4{margin:0 0 6px;font-size:14px}#phai .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}#phai .row button{border:0;border-radius:10px;padding:8px 12px;font:600 13px system-ui;cursor:pointer;background:#0f766e;color:#fff}#phai .row button.no{background:#f0f4f8;color:#1f2933}#phai .row button:disabled{opacity:.5}#phai .warn{color:#b45309;font-size:13px}#phai .ok{color:#0f766e;font-weight:600}'
     + '#phai .ft{flex-direction:column}#phai .ft .r1{display:flex;gap:8px;align-items:flex-end}#phai .ft .r1 button{height:40px}#phai .vb{display:none;align-items:center;gap:8px}#phai .ft.voice .vb{display:flex}#phai .ft.voice .r1 .mic,#phai .ft.voice .r1 #phai-go{display:none}#phai .vb canvas{flex:1;height:34px;min-width:0}#phai .vb .tm{font:12px system-ui;color:#52606d;min-width:34px;text-align:right}#phai .cb{width:36px;height:36px;border-radius:50%;border:1px solid #cbd2d9;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#1f2933}#phai .cb.send{background:#1f2933;border-color:#1f2933;color:#fff}#phai .set{border:1px solid #d9e2ec;border-radius:12px;padding:10px;margin-bottom:8px;font-size:13px}#phai .set label{display:flex;gap:8px;align-items:flex-start}'
     + 'body.phai-r #phai-btn,body.phai-r #phai{left:auto;right:18px}'
+    + '@media(min-width:900px){#phai{width:60vw;max-width:60vw;height:calc(100vh - 100px);max-height:calc(100vh - 100px)}}'
+    + '#phai .qb input,#phai .qb select{font:inherit;padding:8px 10px;border:1px solid #cbd2d9;border-radius:9px;width:100%;box-sizing:border-box}#phai .qb label{display:block;font-size:12px;color:#52606d;margin-top:8px}'
+    + '#phai .qg{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}#phai .sug{border:1px solid #d9e2ec;border-radius:10px;margin-top:4px;overflow:hidden;display:none}#phai .sug.on{display:block}'
+    + '#phai .sg{display:flex;align-items:center;gap:10px;padding:7px 10px;cursor:pointer;border-bottom:1px solid #f0f4f8}#phai .sg:last-child{border-bottom:0}#phai .sg.hi,#phai .sg:hover{background:#e6fffa}'
+    + '#phai .sg .ph{width:34px;height:34px;border-radius:8px;flex-shrink:0;background:#e6fffa;color:#0f766e;display:flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden}#phai .sg .ph img{width:100%;height:100%;object-fit:cover}'
+    + '#phai .sg .t{flex:1;min-width:0}#phai .sg .t b{font-weight:600}#phai .sg .t mark{background:#fef3c7;color:inherit;padding:0}#phai .sg .t small{display:block;color:#52606d;font-size:12px}'
+    + '#phai .qr{border:1px solid #d9e2ec;border-radius:12px;padding:10px;margin-top:8px;background:#fafcfd}#phai .qr .top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600}'
+    + '#phai .ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}#phai .ch span.l{font-size:12px;color:#52606d;min-width:52px}'
+    + '#phai .ch button{border:1px solid #cbd2d9;background:#fff;color:#1f2933;border-radius:999px;padding:5px 11px;font:13px system-ui;cursor:pointer}#phai .ch button.on{background:#0f766e;border-color:#0f766e;color:#fff}'
+    + '#phai .ch input{width:70px;padding:5px 8px}#phai .qty{display:inline-flex;align-items:center;gap:6px}#phai .qty button{width:28px;height:28px;border-radius:8px;border:1px solid #cbd2d9;background:#fff;font-weight:700;cursor:pointer}'
+    + '#phai .qb .go{width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px;background:#0f766e;color:#fff;font:700 15px system-ui;cursor:pointer}#phai .qb .go:disabled{background:#9fb3c8;cursor:not-allowed}'
     + '#phai textarea{flex:1;min-width:0;border:1px solid #cbd2d9;border-radius:10px;padding:9px 10px;font:inherit;line-height:1.4;resize:none;height:40px;max-height:96px;overflow-y:auto}'
     + '#phai .ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#phai .ex button{border:1px solid #cbd2d9;background:#fff;border-radius:14px;padding:4px 10px;font:12px system-ui;cursor:pointer}#phai .er{color:#c81e1e}#phai .mt{height:4px;background:#eef2f6}#phai .mt i{display:block;height:4px;background:#0f766e}';
   function el(t, a, h) { var e = document.createElement(t); if (a) for (var k in a) e.setAttribute(k, a[k]); if (h != null) e.innerHTML = h; return e; }
@@ -41,6 +52,8 @@
     p.querySelector('#phai-vp').onclick = voicePause;
     p.querySelector('#phai-vs').onclick = function () { voiceEnd(true); };
     p.querySelector('#phai-set').onclick = settings;
+    var qbb = el('button', { type: 'button', class: 'b', id: 'phai-qb', title: 'টাইপ করে দ্রুত বিল', style: 'background:#0f766e;color:#fff;border:0;padding:3px 10px;margin-right:6px;font-size:13px' }, '⌨️ টাইপ করে বিল');
+    var setb = p.querySelector('#phai-set'); setb.parentNode.insertBefore(qbb, setb); qbb.onclick = quickBill;
     p.querySelector('#phai-use').style.cursor = 'pointer'; p.querySelector('#phai-use').onclick = settings;
     p.querySelector('#phai-side').onclick = function () { var r = !document.body.classList.contains('phai-r'); document.body.classList.toggle('phai-r', r); try { localStorage.setItem('phai-side', r ? 'r' : 'l'); } catch (e) {} };
     try { if (localStorage.getItem('phai-side') === 'r') document.body.classList.add('phai-r'); } catch (e) {}
@@ -99,6 +112,7 @@
   async function ask(body, shown) {
     if (S.busy) return;
     S.lastVoice = !!(body.audio_base64 || body.voice_text);
+    if (PENDPH && body.text) { var pv = parsePhone(body.text); if (pv) { add('<div class="q">' + esc(shown || body.text) + '</div>'); if (!gotPhone(pv)) add('<div class="a">এই নম্বর মিলল না। পুরো ১০ সংখ্যার নম্বর বলুন।</div>'); return; } }
     if (PEND && body.text) { var dd = parseDays(body.text); if (dd !== null) { add('<div class="q">' + esc(shown || body.text) + '</div>'); gotDays(dd); return; } }
     S.busy = true;
     if (shown) add('<div class="q">' + esc(shown) + '</div>');
@@ -116,6 +130,7 @@
         w.innerHTML = '<div class="a er">' + esc(msg) + '</div>'; return;
       }
       if (!shown && d.transcript) w.insertAdjacentHTML('beforebegin', '<div class="q">🎤 ' + esc(d.transcript) + '</div>');
+      if (PENDPH) { var pv2 = parsePhone(d.transcript || '') || (d.parsed && d.parsed.phone && /^[6-9]\d{9}$/.test(d.parsed.phone) ? d.parsed.phone : null); if (pv2 && gotPhone(pv2)) { w.remove(); if (d.voice) meterV(d.voice); return; } }
       if (PEND) { var d2 = parseDays(d.transcript || ''); if (d2 === null && d.intent === 'refill' && d.parsed && d.parsed.days && !d.parsed.customer && !d.parsed.phone) d2 = d.parsed.days; if (d2 !== null) { w.remove(); if (d.voice) meterV(d.voice); gotDays(d2); return; } PEND.card.insertAdjacentHTML('beforeend', '<div class="tiny">নতুন কমান্ড এসেছে, রিফিলের প্রশ্ন বাদ।</div>'); PEND = null; }
       if (d.voice) meterV(d.voice); else meter(Number(d.used_paise), Number(d.cap_paise)); LASTI = d.intent || '';
       if (d.parsed && ACT[d.intent]) { w.innerHTML = ''; try { d.parsed._said = d.transcript || ''; await ACT[d.intent](d.parsed, w); } catch (e) { w.innerHTML = '<div class="a er">' + esc('এটা করা গেল না: ' + (e && e.message || e)) + '</div>'; } return; }
@@ -317,6 +332,192 @@
       if (Date.now() - t0 < 25000) setTimeout(tick, 700); else add('<div class="a">WhatsApp-এর ফল এখনো আসেনি। বিলের স্ক্রিনে দেখুন।</div>');
     })();
   }
+  /* ---------- mobile number: never save a bill to a named customer without one ----------
+     Name said without a number: look up this shop's earlier bills for that name.
+     One number -> use it. Several -> ask which. None -> ask for it. "নম্বর ছাড়া" saves without WhatsApp. */
+  var PENDPH = null;
+  function nkey(t) { return String(t || '').toLowerCase().replace(/[^a-zঀ-৿ ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  async function phonesFor(name) {
+    var toks = nkey(name).split(' ').filter(function (w) { return w.length >= 3; });
+    if (!toks.length) return [];
+    var r = await _supa.from('ph_sales').select('patient_name,patient_phone,created_at').eq('clinic_id', _clinicId).eq('cancelled', false)
+      .not('patient_phone', 'is', null).ilike('patient_name', '%' + toks[0].replace(/[%_]/g, '') + '%').order('created_at', { ascending: false }).limit(100);
+    var seen = {}, out = [];
+    (r.data || []).forEach(function (s) {
+      var ph = String(s.patient_phone || '').replace(/\D/g, '').slice(-10), nm = nkey(s.patient_name);
+      if (!/^[6-9]\d{9}$/.test(ph) || seen[ph]) return;
+      var hit = toks.filter(function (w) { return nm.indexOf(w) >= 0; }).length;
+      if (hit < Math.min(2, toks.length)) return;
+      seen[ph] = 1; out.push({ phone: ph, name: s.patient_name, at: s.created_at });
+    });
+    return out;
+  }
+  function parsePhone(t) {
+    var d = String(t || '').replace(/[০-৯]/g, function (c) { return '০১২৩৪৫৬৭৮৯'.indexOf(c); });
+    if (/নম্বর ছাড়া|নাম্বার ছাড়া|নম্বর নেই|নাম্বার নেই|without number|no number/i.test(d)) return 'none';
+    var m = d.replace(/[\s-]/g, '').match(/(?:\+?91)?([6-9]\d{9})/); if (m) return m[1];
+    var k = d.replace(/\D/g, ''); return k.length >= 3 && k.length <= 5 ? { tail: k } : null;
+  }
+  function askPhone(p, list, why) {
+    var box = add('<div class="card"><h4>' + why + '</h4><div class="tiny">বোতাম চাপুন, অথবা নম্বর বলুন / লিখুন।</div></div>'), card = box.firstChild, row = el('div', { class: 'row' });
+    row.style.flexWrap = 'wrap';
+    list.forEach(function (o) { var b = el('button', { type: 'button' }, esc(o.phone) + ' · ' + esc(o.name || '') + ' · ' + new Date(o.at).toLocaleDateString('bn-IN', { day: 'numeric', month: 'short' })); b.onclick = function () { gotPhone(o.phone); }; row.appendChild(b); });
+    var no = el('button', { type: 'button', class: 'no' }, 'নম্বর ছাড়া বিল (WhatsApp যাবে না)'); no.onclick = function () { gotPhone('none'); }; row.appendChild(no);
+    card.appendChild(row); PENDPH = { p: p, card: card, list: list };
+    if (typeof say === 'function') say(list.length > 1 ? 'কোন নম্বরে পাঠাব?' : 'কাস্টমারের মোবাইল নম্বর বলুন।');
+  }
+  function gotPhone(v) {
+    if (!PENDPH) return false; var P = PENDPH;
+    if (v && v.tail) { var m = P.list.filter(function (o) { return o.phone.slice(-v.tail.length) === v.tail; }); if (m.length !== 1) return false; v = m[0].phone; }
+    PENDPH = null;
+    P.card.innerHTML = '<h4>মোবাইল নম্বর</h4><div class="ok">' + (v === 'none' ? 'নম্বর ছাড়া, WhatsApp যাবে না' : esc(v)) + '</div>';
+    var q = Object.assign({}, P.p, v === 'none' ? { phone: null, noPhone: true } : { phone: v });
+    ACT.bill_customer(q, add(''));
+    return true;
+  }
+  /* ---------- ⌨️ typed quick bill: name → mobile → medicines (suggested while typing) → how to take → discount → refill → save + WhatsApp ---------- */
+  function hl(name, q) { var i = String(name).toLowerCase().indexOf(String(q).toLowerCase()); return i < 0 ? esc(name) : esc(name.slice(0, i)) + '<mark>' + esc(name.slice(i, i + q.length)) + '</mark>' + esc(name.slice(i + q.length)); }
+  function medPic(m) { var u = m.photo_url || m.image_url || m.photo || m.image || ''; return /^https?:|^data:image/.test(u) ? '<img src="' + esc(u) + '" alt="">' : esc(String(m.name || '?').charAt(0).toUpperCase()); }
+  function medFind(q) {
+    q = String(q || '').trim().toLowerCase(); if (q.length < 2) return [];
+    var L = (window.MEDS || []).filter(function (m) { return m.is_active !== false; }), a = [], b = [];
+    L.forEach(function (m) { var n = String(m.name || '').toLowerCase(), c = String(m.composition || '').toLowerCase(); if (n.indexOf(q) === 0) a.push(m); else if (n.indexOf(q) > 0 || c.indexOf(q) >= 0) b.push(m); });
+    var out = a.concat(b);
+    if (out.length < 3 && has('mBest')) mBest(q, L, 6).forEach(function (o) { if (out.indexOf(o.x) < 0) out.push(o.x); });
+    return out.slice(0, 8);
+  }
+  function quickBill() {
+    if (!has('cartAdd') || !has('posSave')) { add('<div class="a er">বিলিং অংশ লোড হয়নি। পাতাটা আবার খুলুন।</div>'); return; }
+    var old = document.getElementById('phai-qbf'); if (old) { old.scrollIntoView({ block: 'start' }); return; }
+    var mode = refMode(), ROWS = [], PAST = {}, payv = 'cash', disc = 0, refv = mode === 'ask' ? null : Number(mode) || 0;
+    if (window.PHDOSE && PHDOSE.past) PHDOSE.past().then(function (x) { PAST = x || {}; });
+    var w = add('<div class="card qb" id="phai-qbf"><h4>⌨️ টাইপ করে বিল</h4>'
+      + '<div class="qg"><div><label>কাস্টমারের নাম</label><input id="qb-n" autocomplete="off" placeholder="নাম লিখুন"></div><div><label>মোবাইল</label><input id="qb-p" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="১০ সংখ্যা"></div></div>'
+      + '<div class="sug" id="qb-ns"></div>'
+      + '<label>ওষুধ (২–৩ অক্ষর লিখুন, ↑↓ দিয়ে বেছে Enter)</label><input id="qb-m" autocomplete="off" placeholder="যেমন: amo, dolo, pan"><div class="sug" id="qb-ms"></div>'
+      + '<div id="qb-rows"></div>'
+      + '<div id="qb-end" style="display:none">'
+      + '<div class="ch"><span class="l">ডিসকাউন্ট</span>' + [0, 5, 10, 15].map(function (d) { return '<button type="button" data-d="' + d + '"' + (d ? '' : ' class="on"') + '>' + (d ? d + '%' : 'নেই') + '</button>'; }).join('') + '<input id="qb-dc" inputmode="decimal" placeholder="অন্য %"></div>'
+      + '<div class="ch"><span class="l">রিফিল</span>' + [0].concat(RD).map(function (d) { return '<button type="button" data-r="' + d + '"' + (refv === d ? ' class="on"' : '') + '>' + (d ? d + ' দিন' : 'নেই') + '</button>'; }).join('') + '</div>'
+      + '<div class="ch"><span class="l">পেমেন্ট</span>' + ['cash', 'upi', 'card'].map(function (x) { return '<button type="button" data-y="' + x + '"' + (x === 'cash' ? ' class="on"' : '') + '>' + x.toUpperCase() + '</button>'; }).join('') + '</div>'
+      + '<div class="tiny" id="qb-msg" style="margin-top:8px"></div><button type="button" class="go" id="qb-go">✓ বিল করো ও WhatsApp-এ পাঠাও</button></div>'
+      + '<div class="row" style="margin-top:8px"><button type="button" class="no" id="qb-x">বাতিল</button></div></div>');
+    var f = w.querySelector('#phai-qbf'), $ = function (s) { return f.querySelector(s); };
+    var nIn = $('#qb-n'), pIn = $('#qb-p'), mIn = $('#qb-m'), ns = $('#qb-ns'), ms = $('#qb-ms');
+    setTimeout(function () { nIn.focus(); }, 50);
+    $('#qb-x').onclick = function () { w.remove(); };
+    /* customers: 2+ letters of a name or 3+ digits of a mobile → earlier customers of this shop */
+    var tq = null;
+    function custSug(q, byPhone) {
+      clearTimeout(tq); ns.classList.remove('on'); if (byPhone ? q.length < 3 : q.length < 2) return;
+      tq = setTimeout(async function () {
+        var r = _supa.from('ph_sales').select('patient_name,patient_phone,created_at').eq('clinic_id', _clinicId).eq('cancelled', false).not('patient_phone', 'is', null);
+        r = byPhone ? r.like('patient_phone', '%' + q + '%') : r.ilike('patient_name', '%' + q.replace(/[%_]/g, '') + '%');
+        var d = await r.order('created_at', { ascending: false }).limit(40), seen = {}, L = [];
+        ((d && d.data) || []).forEach(function (x) { var ph = String(x.patient_phone || '').replace(/\D/g, '').slice(-10); if (!/^[6-9]\d{9}$/.test(ph) || seen[ph]) return; seen[ph] = 1; L.push({ n: x.patient_name, p: ph, at: x.created_at }); });
+        if (!L.length) return;
+        ns.innerHTML = L.slice(0, 6).map(function (o, i) { return '<div class="sg" data-i="' + i + '"><div class="ph">👤</div><div class="t"><b>' + (byPhone ? esc(o.n) : hl(o.n, q)) + '</b><small>' + (byPhone ? hl(o.p, q) : esc(o.p)) + ' · শেষ বিল ' + new Date(o.at).toLocaleDateString('bn-IN', { day: 'numeric', month: 'short' }) + '</small></div></div>'; }).join('');
+        [].forEach.call(ns.querySelectorAll('.sg'), function (e) { e.onclick = function () { var o = L[+e.getAttribute('data-i')]; nIn.value = o.n; pIn.value = o.p; ns.classList.remove('on'); mIn.focus(); }; });
+        ns.classList.add('on');
+      }, 250);
+    }
+    nIn.oninput = function () { custSug(nIn.value.trim(), false); };
+    pIn.oninput = function () { pIn.value = pIn.value.replace(/\D/g, '').slice(0, 10); custSug(pIn.value, true); };
+    nIn.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); pIn.focus(); } };
+    pIn.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); ns.classList.remove('on'); mIn.focus(); } };
+    /* medicines: suggestions while typing, Honda after "Hon" */
+    var SG = [], hi = 0;
+    function drawMeds() {
+      SG = medFind(mIn.value); hi = 0;
+      if (!SG.length) { ms.innerHTML = mIn.value.trim().length >= 2 ? '<div class="sg"><div class="t"><small>স্টকে এই নামে কিছু নেই</small></div></div>' : ''; ms.classList.toggle('on', !!ms.innerHTML); return; }
+      ms.innerHTML = SG.map(function (m, i) { var st = Number(m.stock || 0), pr = per(m);
+        return '<div class="sg' + (i ? '' : ' hi') + '" data-i="' + i + '"><div class="ph">' + medPic(m) + '</div><div class="t"><b>' + hl(m.name, mIn.value.trim()) + '</b><small>' + (m.composition ? esc(m.composition) + ' · ' : '') + 'স্টক ' + (st > 0 ? esc(human(m, st)) : '<span style="color:#c81e1e">নেই</span>') + '</small></div></div>'; }).join('');
+      [].forEach.call(ms.querySelectorAll('.sg'), function (e) { e.onclick = function () { pick(SG[+e.getAttribute('data-i')]); }; });
+      ms.classList.add('on');
+    }
+    function mark() { [].forEach.call(ms.querySelectorAll('.sg'), function (e, i) { e.classList.toggle('hi', i === hi); }); }
+    mIn.oninput = drawMeds;
+    mIn.onkeydown = function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); hi = Math.min(SG.length - 1, hi + 1); mark(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); hi = Math.max(0, hi - 1); mark(); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (SG[hi]) pick(SG[hi]); }
+      else if (e.key === 'Escape') { ms.classList.remove('on'); }
+    };
+    function pick(m) {
+      ms.classList.remove('on'); mIn.value = '';
+      if (ROWS.some(function (r) { return r.m.id === m.id; })) { mIn.focus(); return; }
+      var pd = PAST[String(m.name).toLowerCase().trim()] || null;
+      var r = { m: m, qty: 1, unit: per(m) > 1 ? 'strip' : 'pcs', d: { m: 0, a: 0, n: 0, food: null, days: null } };
+      ROWS.push(r); drawRow(r, pd); $('#qb-end').style.display = ''; mIn.focus();
+    }
+    function drawRow(r, pd) {
+      var box = el('div', { class: 'qr' }), pr = per(r.m), uName = pr > 1 ? 'পাতা' : (r.m.unit || 'পিস');
+      box.innerHTML = '<div class="top"><span>' + esc(r.m.name) + '</span><span class="qty"><button type="button" data-q="-1">−</button><b class="qn">1</b> ' + esc(uName) + '<button type="button" data-q="1">+</button><button type="button" class="rm" title="বাদ দিন" style="margin-left:6px">✕</button></span></div>'
+        + '<div class="ch"><span class="l">কখন</span><button type="button" data-t="m">সকাল ☀️</button><button type="button" data-t="a">দুপুর 🌤</button><button type="button" data-t="n">রাত 🌙</button></div>'
+        + '<div class="ch"><span class="l">খাবার</span><button type="button" data-f="before">খাবারের আগে</button><button type="button" data-f="after">খাবারের পরে</button></div>'
+        + '<div class="ch"><span class="l">কত দিন</span>' + [3, 5, 7, 10, 15, 30].map(function (d) { return '<button type="button" data-dd="' + d + '">' + d + '</button>'; }).join('') + '<input class="dd" inputmode="numeric" placeholder="অন্য"></div>'
+        + (pd ? '<div class="ch"><button type="button" class="pd">আগের মতো: ' + esc(PHDOSE.summary(pd)) + '</button></div>' : '');
+      $('#qb-rows').appendChild(box);
+      function paint() {
+        box.querySelector('.qn').textContent = r.qty;
+        [].forEach.call(box.querySelectorAll('[data-t]'), function (b) { var k = b.getAttribute('data-t'), v = r.d[k]; b.classList.toggle('on', v > 0); b.textContent = { m: 'সকাল ☀️', a: 'দুপুর 🌤', n: 'রাত 🌙' }[k] + (v > 1 ? ' ×' + v : v === 0.5 ? ' ½' : ''); });
+        [].forEach.call(box.querySelectorAll('[data-f]'), function (b) { b.classList.toggle('on', r.d.food === b.getAttribute('data-f')); });
+        [].forEach.call(box.querySelectorAll('[data-dd]'), function (b) { b.classList.toggle('on', r.d.days === +b.getAttribute('data-dd')); });
+      }
+      [].forEach.call(box.querySelectorAll('[data-q]'), function (b) { b.onclick = function () { r.qty = Math.max(1, r.qty + Number(b.getAttribute('data-q'))); paint(); }; });
+      /* tap: 0 → 1 → 2 → ½ → 0 */
+      [].forEach.call(box.querySelectorAll('[data-t]'), function (b) { b.onclick = function () { var k = b.getAttribute('data-t'), v = r.d[k]; r.d[k] = v === 0 ? 1 : v === 1 ? 2 : v === 2 ? 0.5 : 0; paint(); }; });
+      [].forEach.call(box.querySelectorAll('[data-f]'), function (b) { b.onclick = function () { var v = b.getAttribute('data-f'); r.d.food = r.d.food === v ? null : v; paint(); }; });
+      [].forEach.call(box.querySelectorAll('[data-dd]'), function (b) { b.onclick = function () { var v = +b.getAttribute('data-dd'); r.d.days = r.d.days === v ? null : v; box.querySelector('.dd').value = ''; paint(); }; });
+      box.querySelector('.dd').oninput = function () { var v = parseInt(this.value, 10); r.d.days = v > 0 ? Math.min(365, v) : null; paint(); };
+      box.querySelector('.rm').onclick = function () { ROWS.splice(ROWS.indexOf(r), 1); box.remove(); if (!ROWS.length) $('#qb-end').style.display = 'none'; };
+      var pb = box.querySelector('.pd'); if (pb) pb.onclick = function () { r.d = { m: pd.m || 0, a: pd.a || 0, n: pd.n || 0, food: pd.food || null, days: pd.days || null }; pb.remove(); paint(); };
+      paint();
+    }
+    [].forEach.call(f.querySelectorAll('[data-d]'), function (b) { b.onclick = function () { disc = +b.getAttribute('data-d'); $('#qb-dc').value = ''; [].forEach.call(f.querySelectorAll('[data-d]'), function (x) { x.classList.toggle('on', x === b); }); }; });
+    $('#qb-dc').oninput = function () { var v = parseFloat(this.value); disc = v >= 0 && v <= 100 ? v : 0; [].forEach.call(f.querySelectorAll('[data-d]'), function (x) { x.classList.remove('on'); }); };
+    [].forEach.call(f.querySelectorAll('[data-r]'), function (b) { b.onclick = function () { refv = +b.getAttribute('data-r'); [].forEach.call(f.querySelectorAll('[data-r]'), function (x) { x.classList.toggle('on', x === b); }); }; });
+    [].forEach.call(f.querySelectorAll('[data-y]'), function (b) { b.onclick = function () { payv = b.getAttribute('data-y'); [].forEach.call(f.querySelectorAll('[data-y]'), function (x) { x.classList.toggle('on', x === b); }); }; });
+    $('#qb-go').onclick = async function () {
+      var msg = $('#qb-msg'), go = this, name = nIn.value.trim(), ph = pIn.value.trim();
+      msg.innerHTML = '';
+      if (!name) { msg.innerHTML = '<span class="warn">কাস্টমারের নাম লিখুন।</span>'; nIn.focus(); return; }
+      if (!/^[6-9]\d{9}$/.test(ph)) {
+        if (!f._noPh) { msg.innerHTML = '<span class="warn">১০ সংখ্যার মোবাইল নম্বর লিখুন। নম্বর না থাকলে আবার চাপুন: বিল হবে, WhatsApp যাবে না।</span>'; f._noPh = true; pIn.focus(); return; }
+        ph = '';
+      }
+      if (!ROWS.length) { msg.innerHTML = '<span class="warn">অন্তত একটা ওষুধ বেছে নিন।</span>'; mIn.focus(); return; }
+      if (refv === null && ph) { msg.innerHTML = '<span class="warn">রিফিল রিমাইন্ডার কত দিন পরে? একটা বেছে নিন ("নেই" চলবে)।</span>'; return; }
+      go.disabled = true; go.textContent = 'হচ্ছে…';
+      try {
+        if (window.KIND === 'ipd' && has('posKind')) posKind('walkin');
+        if (window.CART && window.CART.length) window.CART.splice(0, window.CART.length);
+        if (window.PHDOSE) PHDOSE.clear();
+        var short = [];
+        ROWS.forEach(function (r) { var res = cartAdd(r.m.id, r.qty * per(r.m)); if (res && res.short > 0) short.push(r.m.name); if (window.PHDOSE) PHDOSE.set(r.m.id, r.d); });
+        if (!(window.CART || []).length) throw new Error('স্টকে নেই, বিল করা গেল না: ' + short.join(', '));
+        var g = function (id) { return document.getElementById(id); };
+        g('c-name').value = name; try { g('c-name').dispatchEvent(new Event('input')); } catch (e) {}
+        g('c-phone').value = ph; if (has('deptPhoneInput')) deptPhoneInput(g('c-phone'));
+        setTimeout(function () { document.querySelectorAll('.dd').forEach(function (x) { if (x.style && !x.closest('#phai')) x.style.display = 'none'; }); }, 50);
+        if (g('c-wa')) g('c-wa').checked = !!ph;
+        var dEl2 = g('c-disc'); if (dEl2 && !dEl2.disabled) dEl2.value = disc;
+        var rsel = g('c-refill'); if (rsel) rsel.value = ph && refv ? String(refSnap(refv)) : '0';
+        if (has('posPay')) posPay(payv);
+        if (has('posRender')) posRender(); if (has('dTab')) dTab('pos');
+        var tot = has('posCalc') ? posCalc() : 0;
+        await posSave();
+        var err = g('pos-err'); if (err && err.textContent.trim()) throw new Error(err.textContent.trim());
+        if ((window.CART || []).length) throw new Error('বিল সেভ হয়নি, স্ক্রিনে দেখুন।');
+        f.innerHTML = '<h4>⌨️ টাইপ করে বিল</h4><div class="ok">বিল সেভ হয়েছে: ' + esc(name) + (tot ? ' · ' + money(tot) : '') + (disc ? ' · ' + disc + '% ছাড়' : '') + '</div>'
+          + (short.length ? '<div class="warn">স্টক কম ছিল: ' + esc(short.join(', ')) + '</div>' : '')
+          + '<div class="tiny">' + (ph ? 'বিল আর খাওয়ার নিয়ম ' + esc(ph) + '-এ WhatsApp-এ যাচ্ছে…' + (refv ? ' রিফিল ' + refSnap(refv) + ' দিন পরে।' : '') : 'নম্বর নেই, WhatsApp যাবে না।') + ' প্যানেল বন্ধ (✕) করলে পিছনে বিলটা দেখতে পাবেন।</div>'
+          + '<div class="row" style="margin-top:8px"><button type="button" id="qb-again">⌨️ আরেকটা বিল</button></div>';
+        f.querySelector('#qb-again').onclick = function () { w.remove(); quickBill(); };
+        if (ph) waWatch(w);
+      } catch (e) { go.disabled = false; go.textContent = '✓ বিল করো ও WhatsApp-এ পাঠাও'; msg.innerHTML = '<span class="er">' + esc(e && e.message || e) + '</span>'; }
+    };
+  }
   function autoOn() { try { return localStorage.getItem('phai-auto-' + _clinicId) === '1'; } catch (e) { return false; } }
   function confirmCard(box, title, bodyHtml, yesText, onYes, noAuto) {
     var card = el('div', { class: 'card' }, '<h4>' + title + '</h4>' + bodyHtml), row = el('div', { class: 'row' });
@@ -458,6 +659,11 @@
       if (!n || !ph) throw new Error('বিলিং অংশ লোড হয়নি।');
       if (window.KIND === 'ipd' && has('posKind')) posKind('walkin');
       if (!p.customer && !p.phone) { box.innerHTML = '<div class="a">কাস্টমারের নাম আর মোবাইল নম্বর বলুন।</div>'; return; }
+      if (p.customer && !p.phone && !p.noPhone) {
+        var L = []; try { L = await phonesFor(p.customer); } catch (e) {}
+        if (L.length === 1) { p.phone = L[0].phone; add('<div class="a">আগের বিল থেকে ' + esc(L[0].name) + '-এর নম্বর পাওয়া গেছে: <b>' + esc(L[0].phone) + '</b></div>'); }
+        else { if (box.remove) box.remove(); askPhone(p, L, L.length ? 'এই নামে ' + L.length + ' জন আছেন। কোন নম্বরে পাঠাব?' : esc(p.customer) + '-এর মোবাইল নম্বর কত?'); return; }
+      }
       var ok = !p.phone || /^[6-9]\d{9}$/.test(p.phone);
       box.innerHTML = '';
       confirmCard(box, 'বিলে কাস্টমার বসাব?', (p.customer ? '<div class="it"><span>নাম</span><span>' + esc(p.customer) + '</span></div>' : '') + (p.phone ? '<div class="it"><span>মোবাইল</span><span>' + esc(p.phone) + (ok ? '' : ' <b class="warn">(১০ সংখ্যা, ৬–৯ দিয়ে শুরু হওয়া দরকার)</b>') + '</span></div>' : ''), '✓ বসাও', function () {
@@ -467,7 +673,7 @@
         if (has('dTab')) dTab('pos');
         setTimeout(function () { var dd = document.querySelectorAll('.dd'); dd.forEach(function (x) { if (x.style) x.style.display = 'none'; }); }, 50);
         if ((window.CART || []).some(function (c) { return c.qty > 0; })) {   /* medicines are in: go straight on to save + WhatsApp */
-          setTimeout(function () { ACT.bill_save({ days: p.days || null, pay_mode: p.pay_mode || null }, add('')); }, 60);
+          setTimeout(function () { ACT.bill_save({ days: p.days || null, pay_mode: p.pay_mode || null, noPhone: !!p.noPhone }, add('')); }, 60);
           return 'বিলে নাম আর নম্বর বসানো হয়েছে।';
         }
         return 'বিলে নাম আর নম্বর বসানো হয়েছে' + (p.phone && rd ? ', ' + rd + ' দিন পরে রিফিল রিমাইন্ডার' : '') + '। এবার ওষুধ বলুন, তারপর "বিল সেভ করো"।';
@@ -481,6 +687,7 @@
       if (p.pay_mode && has('posPay')) posPay(p.pay_mode);
       var pay = (document.getElementById('c-pay') || {}).value || 'cash';
       var phn = ((document.getElementById('c-phone') || {}).value || '').trim(), waEl = document.getElementById('c-wa');
+      if (name && !phn && !p.noPhone && !p._phoneAsked) { if (box.remove) box.remove(); return ACT.bill_customer({ customer: name, days: p.days, pay_mode: p.pay_mode }, add('')); }
       var rsel = document.getElementById('c-refill'), cur = Number((rsel || {}).value) || 0, mode = refMode();
       if (phn && waEl && waEl.checked && !p.days && !p.noRefill && !cur && mode === 'ask') { box.remove && box.remove(); askRefill(p); return; }
       if (p.noRefill && rsel) rsel.value = '0';
