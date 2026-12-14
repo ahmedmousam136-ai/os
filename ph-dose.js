@@ -30,7 +30,7 @@
   window.PHDOSE = {
     set: function (mid, p) { var c = clean(p); if (c) DOSE[mid] = c; else delete DOSE[mid]; badge(); },
     get: function (mid) { return DOSE[mid] || null; },
-    summary: summary, open: openEditor,
+    summary: summary, open: openEditor, past: function () { return loadPast(); },
     clear: function () { DOSE = {}; badge(); }
   };
 
