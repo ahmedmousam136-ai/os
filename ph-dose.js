@@ -151,6 +151,20 @@
       }
       return orig.call(this, o);
     }; }) && ok;
+    /* new WhatsApp number: ask first (template pharmacy_whatsapp_permission), send the bill only after "হ্যাঁ, পাঠান".
+       Known customers go the usual way. Any problem with ph-optin -> the usual way, so bills never get stuck. */
+    ok = wrap('deptAutoSend', function (orig) { return async function (body) {
+      if (body && body.mode === 'pharmacy_bill' && body.sale_id) {
+        try {
+          var r = await _supa.functions.invoke('ph-optin', { body: { action: 'bill', sale_id: body.sale_id } }), d = r.data;
+          if (!r.error && d && d.ok && d.send === false) {
+            if (d.asked) return { ok: true, text: '📩 নতুন নম্বর: কাস্টমারের WhatsApp-এ অনুমতির মেসেজ গেছে। "হ্যাঁ, পাঠান" চাপলে বিল নিজে থেকে যাবে।' };
+            if (d.said_no) return { ok: false, text: 'এই কাস্টমার আগে WhatsApp-এ "না" বলেছেন, তাই বিল পাঠানো হলো না।' };
+          }
+        } catch (e) {}
+      }
+      return orig.apply(this, arguments);
+    }; }) && ok;
     ok = wrap('posRender', function (orig) { return function () { var r = orig.apply(this, arguments); try { badge(); } catch (e) {} return r; }; }) && ok;
     return ok;
   }
