@@ -26,6 +26,7 @@
     + '#phai .ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}#phai .ch span.l{font-size:12px;color:#52606d;min-width:52px}'
     + '#phai .ch button{border:1px solid #cbd2d9;background:#fff;color:#1f2933;border-radius:999px;padding:5px 11px;font:13px system-ui;cursor:pointer}#phai .ch button.on{background:#0f766e;border-color:#0f766e;color:#fff}'
     + '#phai .ch input{width:70px;padding:5px 8px}#phai .qty{display:inline-flex;align-items:center;gap:6px}#phai .qty button{width:28px;height:28px;border-radius:8px;border:1px solid #cbd2d9;background:#fff;font-weight:700;cursor:pointer}'
+    + '#phai-ac{display:none;border:1px solid #d9e2ec;border-radius:12px;max-height:46vh;overflow:auto;background:#fff;box-shadow:0 -6px 18px rgba(0,0,0,.06)}#phai-ac .gh{font-size:11px;color:#52606d;padding:6px 10px 2px;font-weight:700;letter-spacing:.02em}#phai-ac .tip{font-size:11px;color:#7b8794;padding:4px 10px 6px}'
     + '#phai .qb .go{width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px;background:#0f766e;color:#fff;font:700 15px system-ui;cursor:pointer}#phai .qb .go:disabled{background:#9fb3c8;cursor:not-allowed}'
     + '#phai textarea{flex:1;min-width:0;border:1px solid #cbd2d9;border-radius:10px;padding:9px 10px;font:inherit;line-height:1.4;resize:none;height:40px;max-height:96px;overflow-y:auto}'
     + '#phai .ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#phai .ex button{border:1px solid #cbd2d9;background:#fff;border-radius:14px;padding:4px 10px;font:12px system-ui;cursor:pointer}#phai .er{color:#c81e1e}#phai .mt{height:4px;background:#eef2f6}#phai .mt i{display:block;height:4px;background:#0f766e}';
@@ -45,7 +46,8 @@
     btn.onclick = function () { S.open = !S.open; p.classList.toggle('on', S.open); if (S.open) { status(); setTimeout(function () { p.querySelector('#phai-in').focus(); }, 50); } };
     p.querySelector('#phai-x').onclick = btn.onclick;
     p.querySelector('#phai-go').onclick = send;
-    p.querySelector('#phai-in').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+    p.querySelector('#phai-in').addEventListener('keydown', function (e) { if (acKey(e)) return; if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+    p.querySelector('#phai-in').addEventListener('input', acSoon);
     p.querySelector('#phai-in').addEventListener('input', grow);
     p.querySelector('#phai-mic').onclick = startRec;
     p.querySelector('#phai-vx').onclick = function () { voiceEnd(false); };
@@ -108,7 +110,71 @@
     list.forEach(function (t) { var b = el('button', { type: 'button', title: t }, esc(t.length > 40 ? t.slice(0, 38) + '…' : t)); b.onclick = function () { ask({ text: t }, t); }; row.appendChild(b); });
     ex.parentNode.insertBefore(box, ex.nextSibling);
   }
-  function send() { var i = document.getElementById('phai-in'), t = i.value.trim(); if (!t) return; i.value = ''; grow(); ask({ text: t }, t); }
+  function send() { acHide(); var i = document.getElementById('phai-in'), t = i.value.trim(); if (!t) return; i.value = ''; grow(); ask({ text: t }, t); }
+  /* ---------- suggestions while typing in the chat box: "if" → Iftikar Ahmed · 9123308625, "amo" → Amoxicillin …
+     A customer or medicine picked here opens / fills the typed bill card (dose, days, before/after, discount, refill as buttons). */
+  var AC = { L: [], hi: -1, t: null, n: 0, cut: 0 };
+  function acEl() { var e = document.getElementById('phai-ac'); if (!e) { e = el('div', { id: 'phai-ac' }); var ft = document.getElementById('phai-ft'); ft.insertBefore(e, ft.firstChild); } return e; }
+  function acHide() { var e = document.getElementById('phai-ac'); if (e) { e.innerHTML = ''; e.style.display = 'none'; } AC.L = []; AC.hi = -1; }
+  function acSoon() { clearTimeout(AC.t); AC.t = setTimeout(acRun, 180); }
+  async function acRun() {
+    var v = inp().value, seg = v.split(/[,،।\n]/).pop(), words = seg.trim().split(/\s+/).filter(Boolean), my = ++AC.n;
+    if (!words.length || (typeof V !== 'undefined' && V)) return acHide();
+    var last = words[words.length - 1], two = words.slice(-2).join(' '), items = [];
+    if (/^[a-z][a-z0-9.\-]{1,}$/i.test(last)) {
+      var q = words.length > 1 && medFind(two).length ? two : last;
+      medFind(q).slice(0, 6).forEach(function (m) { items.push({ k: 'm', m: m, q: q, cut: q === two ? 2 : 1 }); });
+    }
+    var cq = null, byPh = /^\d{3,10}$/.test(last);
+    if (byPh) cq = last; else if (/^[a-z]{2,}$/i.test(last)) cq = (words.length > 1 && /^[a-z]{2,}$/i.test(words[words.length - 2])) ? two : last;
+    if (cq) {
+      try {
+        var first = byPh ? cq : cq.split(' ')[0];
+        var r = _supa.from('ph_sales').select('patient_name,patient_phone,created_at').eq('clinic_id', _clinicId).eq('cancelled', false).not('patient_phone', 'is', null);
+        r = byPh ? r.like('patient_phone', '%' + first + '%') : r.ilike('patient_name', '%' + first.replace(/[%_]/g, '') + '%');
+        var d = await r.order('created_at', { ascending: false }).limit(60);
+        if (my !== AC.n) return;
+        var seen = {}, toks = byPh ? [] : cq.toLowerCase().split(' ');
+        ((d && d.data) || []).forEach(function (x) {
+          var ph = String(x.patient_phone || '').replace(/\D/g, '').slice(-10), nm = String(x.patient_name || '').toLowerCase();
+          if (!/^[6-9]\d{9}$/.test(ph) || seen[ph]) return;
+          if (!byPh && !toks.every(function (t) { return nm.split(/\s+/).some(function (w) { return w.indexOf(t) === 0; }); })) return;
+          seen[ph] = 1; items.push({ k: 'c', n: x.patient_name, p: ph, at: x.created_at, q: cq, cut: byPh ? 1 : cq.split(' ').length });
+        });
+      } catch (e) {}
+    }
+    if (my !== AC.n) return;
+    var cs = items.filter(function (i) { return i.k === 'c'; }).slice(0, 5), ms = items.filter(function (i) { return i.k === 'm'; });
+    AC.L = cs.concat(ms); AC.hi = AC.L.length ? 0 : -1;
+    var e = acEl(); if (!AC.L.length) return acHide();
+    var h = '';
+    if (cs.length) h += '<div class="gh">কাস্টমার</div>' + cs.map(function (i, k) { return '<div class="sg" data-i="' + k + '"><div class="ph">👤</div><div class="t"><b>' + (byPh ? esc(i.n) : hl(i.n, i.q.split(' ')[0])) + '</b><small>' + (byPh ? hl(i.p, i.q) : esc(i.p)) + ' · শেষ বিল ' + new Date(i.at).toLocaleDateString('bn-IN', { day: 'numeric', month: 'short' }) + '</small></div></div>'; }).join('');
+    if (ms.length) h += '<div class="gh">ওষুধ</div>' + ms.map(function (i, k) { var m = i.m, st = Number(m.stock || 0); return '<div class="sg" data-i="' + (cs.length + k) + '"><div class="ph">' + medPic(m) + '</div><div class="t"><b>' + hl(m.name, i.q) + '</b><small>' + (m.composition ? esc(m.composition) + ' · ' : '') + 'স্টক ' + (st > 0 ? esc(human(m, st)) : '<span style="color:#c81e1e">নেই</span>') + '</small></div></div>'; }).join('');
+    h += '<div class="tip">চাপুন, অথবা ↑↓ দিয়ে বেছে Enter · Esc বন্ধ</div>';
+    e.innerHTML = h; e.style.display = 'block';
+    [].forEach.call(e.querySelectorAll('.sg'), function (x) { x.onmousedown = function (ev) { ev.preventDefault(); acPick(+x.getAttribute('data-i')); }; });
+    acMark();
+  }
+  function acMark() { var e = document.getElementById('phai-ac'); if (!e) return; [].forEach.call(e.querySelectorAll('.sg'), function (x) { x.classList.toggle('hi', +x.getAttribute('data-i') === AC.hi); }); }
+  function acKey(e) {
+    if (!AC.L.length) return false;
+    if (e.key === 'ArrowDown') { e.preventDefault(); AC.hi = Math.min(AC.L.length - 1, AC.hi + 1); acMark(); return true; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); AC.hi = Math.max(0, AC.hi - 1); acMark(); return true; }
+    if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') { if (AC.hi >= 0) { e.preventDefault(); acPick(AC.hi); return true; } }
+    if (e.key === 'Escape') { acHide(); return true; }
+    return false;
+  }
+  function acPick(i) {
+    var it = AC.L[i]; if (!it) return;
+    var t = inp(), v = t.value, parts = v.replace(/\s+$/, '').split(/(\s+)/), n = it.cut;
+    while (n > 0 && parts.length) { var x = parts.pop(); if (/\S/.test(x)) n--; }
+    t.value = parts.join('').replace(/\s+$/, ''); if (t.value) t.value += ' '; grow();
+    acHide();
+    if (it.k === 'c') quickBill({ cust: { n: it.n, p: it.p }, keepFocus: true });
+    else quickBill({ med: it.m, keepFocus: true });
+    if (!t.value.trim()) t.value = '';
+    t.focus();
+  }
   async function ask(body, shown) {
     if (S.busy) return;
     S.lastVoice = !!(body.audio_base64 || body.voice_text);
@@ -386,9 +452,11 @@
     if (out.length < 3 && has('mBest')) mBest(q, L, 6).forEach(function (o) { if (out.indexOf(o.x) < 0) out.push(o.x); });
     return out.slice(0, 8);
   }
-  function quickBill() {
+  var QB = null;   /* the open typed bill: { setCust(name, phone), pick(medicine) } */
+  function quickBill(o) {
+    o = o || {};
     if (!has('cartAdd') || !has('posSave')) { add('<div class="a er">বিলিং অংশ লোড হয়নি। পাতাটা আবার খুলুন।</div>'); return; }
-    var old = document.getElementById('phai-qbf'); if (old) { old.scrollIntoView({ block: 'start' }); return; }
+    var old = document.getElementById('phai-qbf'); if (old) { if (QB && o.cust) QB.setCust(o.cust.n, o.cust.p); if (QB && o.med) QB.pick(o.med); if (!o.cust && !o.med) old.scrollIntoView({ block: 'start' }); return; }
     var mode = refMode(), ROWS = [], PAST = {}, payv = 'cash', disc = 0, refv = mode === 'ask' ? null : Number(mode) || 0;
     if (window.PHDOSE && PHDOSE.past) PHDOSE.past().then(function (x) { PAST = x || {}; });
     var w = add('<div class="card qb" id="phai-qbf"><h4>⌨️ টাইপ করে বিল</h4>'
@@ -404,8 +472,8 @@
       + '<div class="row" style="margin-top:8px"><button type="button" class="no" id="qb-x">বাতিল</button></div></div>');
     var f = w.querySelector('#phai-qbf'), $ = function (s) { return f.querySelector(s); };
     var nIn = $('#qb-n'), pIn = $('#qb-p'), mIn = $('#qb-m'), ns = $('#qb-ns'), ms = $('#qb-ms');
-    setTimeout(function () { nIn.focus(); }, 50);
-    $('#qb-x').onclick = function () { w.remove(); };
+    if (!o.keepFocus) setTimeout(function () { nIn.focus(); }, 50);
+    $('#qb-x').onclick = function () { w.remove(); QB = null; };
     /* customers: 2+ letters of a name or 3+ digits of a mobile → earlier customers of this shop */
     var tq = null;
     function custSug(q, byPhone) {
@@ -443,6 +511,8 @@
       else if (e.key === 'Enter') { e.preventDefault(); if (SG[hi]) pick(SG[hi]); }
       else if (e.key === 'Escape') { ms.classList.remove('on'); }
     };
+    QB = { setCust: function (n, ph) { nIn.value = n || nIn.value; pIn.value = ph || pIn.value; ns.classList.remove('on'); }, pick: function (m) { pick(m); if (o.keepFocus) inp().focus(); } };
+    setTimeout(function () { if (o.cust) QB.setCust(o.cust.n, o.cust.p); if (o.med) QB.pick(o.med); }, 0);
     function pick(m) {
       ms.classList.remove('on'); mIn.value = '';
       if (ROWS.some(function (r) { return r.m.id === m.id; })) { mIn.focus(); return; }
@@ -513,6 +583,7 @@
           + (short.length ? '<div class="warn">স্টক কম ছিল: ' + esc(short.join(', ')) + '</div>' : '')
           + '<div class="tiny">' + (ph ? 'বিল আর খাওয়ার নিয়ম ' + esc(ph) + '-এ WhatsApp-এ যাচ্ছে…' + (refv ? ' রিফিল ' + refSnap(refv) + ' দিন পরে।' : '') : 'নম্বর নেই, WhatsApp যাবে না।') + ' প্যানেল বন্ধ (✕) করলে পিছনে বিলটা দেখতে পাবেন।</div>'
           + '<div class="row" style="margin-top:8px"><button type="button" id="qb-again">⌨️ আরেকটা বিল</button></div>';
+        QB = null;
         f.querySelector('#qb-again').onclick = function () { w.remove(); quickBill(); };
         if (ph) waWatch(w);
       } catch (e) { go.disabled = false; go.textContent = '✓ বিল করো ও WhatsApp-এ পাঠাও'; msg.innerHTML = '<span class="er">' + esc(e && e.message || e) + '</span>'; }
