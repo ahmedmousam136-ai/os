@@ -4,7 +4,7 @@
    to the customer on WhatsApp together with the bill. Nothing here ever chooses a dose by itself.
    Works by wrapping posSave / showDone / salePdf / deptMakePdf of pharmacy.html; without the SQL the bill still saves. */
 (function () {
-  var DOSE = {}, SNAP = null, PDFSALE = null, PAST = null;
+  var DOSE = {}, SNAP = null, PDFSALE = null, PAST = null, RXSNAP = null;
   var FOOD = { before: 'খাবারের আগে', after: 'খাবারের পরে', any: 'যেকোনো সময়' };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function bnNum(n) {
@@ -125,19 +125,30 @@
     ok = wrap('posSave', function (orig) { return async function () {
       SNAP = (window.KIND === 'walkin') ? cartRows().filter(function (c) { return DOSE[c.medicine_id]; }).map(function (c) { return Object.assign({ name: medName(c.medicine_id) }, DOSE[c.medicine_id]); }) : null;
       if (SNAP && !SNAP.length) SNAP = null;
+      RXSNAP = (window.KIND === 'walkin' && window.RX_PHOTO) ? window.RX_PHOTO : null;
       return orig.apply(this, arguments);
     }; }) && ok;
     ok = wrap('showDone', function (orig) { return async function (sale, fresh) {
+      if (fresh && RXSNAP && sale) { sale._rx_data = RXSNAP; RXSNAP = null; if (window.PHRX) PHRX.clear(true); }
       if (fresh && SNAP && sale && sale.id) {
         var plan = SNAP; SNAP = null;
         try { var r = await _supa.rpc('ph_set_dose', { p_sale_id: sale.id, p: plan }); if (!r.error) { sale.dose_plan = r.data || plan; DOSE = {}; badge(); } } catch (e) {}
+      }
+      if (fresh && sale && sale.id && sale.patient_phone && sale.dose_plan && sale.dose_plan.length) {
+        try { var t = await _supa.rpc('rx_share_create', { p_sale_id: sale.id }); if (!t.error && t.data) sale._rx_token = t.data; } catch (e) {}
       }
       return orig.apply(this, arguments);
     }; }) && ok;
     ok = wrap('salePdf', function (orig) { return async function (sale) { PDFSALE = sale; try { return await orig.apply(this, arguments); } finally { PDFSALE = null; } }; }) && ok;
     ok = wrap('deptMakePdf', function (orig) { return async function (o) {
       var s = PDFSALE;
-      if (s && s.dose_plan && s.dose_plan.length && o && !o.extra) { o = Object.assign({}, o, { extra: page(s) }); try { if (document.fonts) await document.fonts.load('600 16px "Noto Sans Bengali"'); } catch (e) {} }
+      if (s && o && !o.extra && !o.before && ((s.dose_plan && s.dose_plan.length) || s._rx_data)) {
+        o = Object.assign({}, o);
+        if (s._rx_token && !s._rx_qr) s._rx_qr = await qr('https://os.aurascale.in/rx.html?t=' + s._rx_token);
+        if (s.dose_plan && s.dose_plan.length) o.extra = page(s);
+        if (s._rx_data) o.before = rxPage(s);
+        try { if (document.fonts) await document.fonts.load('600 16px "Noto Sans Bengali"'); } catch (e) {}
+      }
       return orig.call(this, o);
     }; }) && ok;
     ok = wrap('posRender', function (orig) { return function () { var r = orig.apply(this, arguments); try { badge(); } catch (e) {} return r; }; }) && ok;
@@ -156,15 +167,45 @@
     return '<div class="pg" style="' + F + '">'
       + '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:3px solid #12976A;padding-bottom:10px">'
       + '<div><div style="font-size:22px;font-weight:700;color:#0b4f3a;line-height:1.2">' + esc(shop) + '</div><div style="font-size:12px;color:#4a5b53;margin-top:3px">' + esc(String(s.address || s.clinic_address || '').replace(/\n/g, ', ')) + (ph ? ' · ফোন ' + esc(ph) : '') + '</div></div>'
-      + '<div style="text-align:right;flex-shrink:0"><div style="font-size:20px;font-weight:700;color:#12976A">ওষুধ খাওয়ার নিয়ম</div><div style="font-size:12px;color:#4a5b53;margin-top:3px">বিল ' + esc(sale.bill_no || '') + ' · ' + esc(date) + '</div></div></div>'
+      + '<div style="text-align:right;flex-shrink:0"><div style="font-size:20px;font-weight:700;color:#12976A">ওষুধ খাওয়ার নিয়ম</div><div style="font-size:11.5px;color:#4a5b53">দোকান থেকে লেখা' + (sale._rx_data ? ' · আসল প্রেসক্রিপশন প্রথম পাতায়' : '') + '</div><div style="font-size:12px;color:#4a5b53;margin-top:3px">বিল ' + esc(sale.bill_no || '') + ' · ' + esc(date) + '</div></div></div>'
       + '<div style="margin:14px 0 12px;padding:10px 14px;background:#f4f8f6;border:1px solid #dbe7e1;border-radius:8px;font-size:15px">রোগী: <b>' + esc(sale.patient_name || '') + '</b>' + (sale.doctor ? ' &nbsp;·&nbsp; ডাক্তার: <b>' + esc(sale.doctor) + '</b>' : '') + '</div>'
       + '<table style="width:100%;border-collapse:collapse;table-layout:fixed;' + F + '"><colgroup><col style="width:34%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:19%"><col style="width:14%"></colgroup>'
       + '<thead><tr style="background:#12976A;color:#fff;font-size:14px"><th style="text-align:left;padding:9px 8px">ওষুধ</th><th>সকাল ☀️</th><th>দুপুর 🌤</th><th>রাত 🌙</th><th style="text-align:left">কখন</th><th>কত দিন</th></tr></thead><tbody>' + rows + '</tbody></table>'
       + '<div style="font-size:12.5px;color:#4a5b53;margin-top:8px">সংখ্যা মানে কতগুলো খাবেন (ট্যাবলেট / ক্যাপসুল)। ½ মানে আধখানা। "—" মানে সেই সময়ে নয়।</div>'
       + '<div style="margin-top:16px;padding:12px 14px;border:1px solid #f0d9a8;background:#fffaf0;border-radius:8px;font-size:13.5px;line-height:1.6">এই নিয়ম আপনার ডাক্তারের প্রেসক্রিপশন দেখে দোকান থেকে লেখা হয়েছে। কোনো সন্দেহ হলে ডাক্তার বা দোকানে জিজ্ঞেস করুন। নিজে থেকে ওষুধ বন্ধ করবেন না বা বেশি খাবেন না।' + (ph ? '<br>দোকানের ফোন: <b>' + esc(ph) + '</b>' : '') + '</div>'
+      + (sale._rx_qr ? '<div style="display:flex;gap:14px;align-items:center;margin-top:16px;padding:12px 14px;border:1px solid #dbe7e1;border-radius:8px"><img src="' + sale._rx_qr + '" style="width:118px;height:118px"><div style="font-size:13px;line-height:1.6"><b style="font-size:14.5px;color:#0b4f3a">অন্য দোকানে দেখাতে এই QR কোড</b><br>দোকান স্ক্যান করলে আপনার WhatsApp-এ অনুমতি চাওয়া হবে। আপনি "হ্যাঁ, দেখান" চাপলে তবেই তারা আসল প্রেসক্রিপশন আর এই তালিকা দেখতে পাবে, ৩০ মিনিটের জন্য।<br><span style="color:#4a5b53">AuraScale-এ যাচাই করা যায়</span></div></div>' : '')
       + '<div class="foot"><span>Powered by AuraScale</span><span>' + esc(shop) + '</span></div></div>';
   }
+  /* QR picture (qrcodejs from cdnjs); on any problem the page is simply made without it */
+  var QRLIB = null;
+  function qr(text) {
+    if (!QRLIB) QRLIB = new Promise(function (res, rej) { if (window.QRCode) return res(); var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    return QRLIB.then(function () {
+      var d = document.createElement('div'); new QRCode(d, { text: text, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M });
+      var c = d.querySelector('canvas'); return c ? c.toDataURL('image/png') : '';
+    }).catch(function () { QRLIB = null; return ''; });
+  }
   window.PHDOSE.page = page;
+  /* page 1: the photo of the doctor's own prescription, exactly as taken (nothing written on it) */
+  function rxPage(sale) {
+    var s = sale.seller || {}, shop = s.name || s.clinic_name || '';
+    var d = new Date(sale.created_at || Date.now()).toLocaleDateString('bn-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
+    return '<div class="pg" style="font-family:\'Noto Sans Bengali\',\'Noto Sans\',Arial,sans-serif;display:flex;flex-direction:column">'
+      + '<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid #12976A;padding-bottom:8px;margin-bottom:10px"><div style="font-size:18px;font-weight:700;color:#0b4f3a">ডাক্তারের প্রেসক্রিপশন (আসল ছবি)</div><div style="font-size:12px;color:#4a5b53">' + esc(sale.patient_name || '') + ' · বিল ' + esc(sale.bill_no || '') + ' · ' + esc(d) + '</div></div>'
+      + '<div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden"><img src="' + sale._rx_data + '" style="max-width:100%;max-height:100%;object-fit:contain;border:1px solid #dbe7e1;border-radius:6px"></div>'
+      + '<div class="foot"><span>' + esc(shop) + ' · Powered by AuraScale</span><span></span></div></div>';
+  }
+  /* prescription photo for the next bill: ph-ai.js sets it; pharmacy.html's posSave also stores it with the bill */
+  window.PHRX = {
+    set: function (dataUrl) { window.RX_PHOTO = dataUrl || ''; try { document.dispatchEvent(new Event('phrx')); } catch (e) {} },
+    get: function () { return window.RX_PHOTO || ''; },
+    clear: function (saved) { window.RX_PHOTO = ''; try { document.dispatchEvent(new CustomEvent('phrx', { detail: { saved: !!saved } })); } catch (e) {} },
+    /* phone camera photo -> at most 1600 px JPEG (about 200-400 KB) */
+    shrink: function (file) { return new Promise(function (res, rej) {
+      var r = new FileReader(); r.onerror = rej; r.onload = function () { var im = new Image(); im.onerror = rej; im.onload = function () {
+        var k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.72)); }; im.src = r.result; }; r.readAsDataURL(file); }); }
+  };
 
   function boot() { if (!hook()) return setTimeout(boot, 800); mount(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
