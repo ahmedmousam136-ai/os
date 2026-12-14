@@ -39,7 +39,7 @@
     var p = el('div', { id: 'phai', role: 'dialog', 'aria-label': 'AuraScale AI' });
     p.innerHTML = '<div class="hd"><span>AuraScale AI <small id="phai-use"></small></span><span><button type="button" class="b" id="phai-side" title="প্যানেল অন্য পাশে সরান" style="background:#fff;color:#52606d;border:1px solid #d9e2ec;padding:3px 8px;margin-right:6px;font-size:13px">⇆</button><button type="button" class="b" id="phai-set" title="সেটিং" style="background:#e6fffa;color:#0f766e;border:1px solid #99e2d6;padding:3px 10px;margin-right:6px;font-size:13px">⚙ সেটিং</button><button type="button" class="b" id="phai-x" style="background:#fff;color:#52606d;padding:2px 8px">✕</button></span></div><div class="mt"><i id="phai-mt" style="width:0"></i></div>'
       + '<div class="bd" id="phai-bd"><div class="a">বাংলা বা ইংরেজিতে লিখুন, অথবা 🎤 চেপে বলুন, শেষ হলে ↑ চাপুন। স্টক, মেয়াদ, বিক্রি জানতে পারেন; অর্ডার, বিল, ডিসকাউন্ট আর রিফিলও বলতে পারেন। কিছু পাঠানো বা বদলানোর আগে আপনাকে দেখিয়ে জিজ্ঞেস করবে।<div class="ex" id="phai-ex"></div></div></div>'
-      + '<div class="ft" id="phai-ft"><div class="r1"><button type="button" class="b mic" id="phai-mic" title="বলুন">🎤</button><textarea id="phai-in" rows="1" placeholder="যেমন: কোন ওষুধ কম আছে?" maxlength="500"></textarea><button type="button" class="b" id="phai-go">পাঠান</button></div>'
+      + '<div class="ft" id="phai-ft"><div class="r1"><button type="button" class="b mic" id="phai-mic" title="বলুন">🎤</button><button type="button" class="b mic" id="phai-cam" title="প্রেসক্রিপশনের ছবি">📷</button><textarea id="phai-in" rows="1" placeholder="যেমন: কোন ওষুধ কম আছে?" maxlength="500"></textarea><button type="button" class="b" id="phai-go">পাঠান</button></div>'
       + '<div class="vb"><button type="button" class="cb" id="phai-vx" title="বাতিল"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><canvas id="phai-wave" width="400" height="68"></canvas><span class="tm" id="phai-tm">0:00</span><button type="button" class="cb" id="phai-vp" title="থামান"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button><button type="button" class="cb send" id="phai-vs" title="পাঠান"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div>';
     document.body.appendChild(p);
     var ex = p.querySelector('#phai-ex'); EX.forEach(function (t) { var b = el('button', { type: 'button' }, esc(t)); b.onclick = function () { ask({ text: t }, t); }; ex.appendChild(b); });
@@ -50,6 +50,8 @@
     p.querySelector('#phai-in').addEventListener('input', acSoon);
     p.querySelector('#phai-in').addEventListener('input', grow);
     p.querySelector('#phai-mic').onclick = startRec;
+    p.querySelector('#phai-cam').onclick = rxTake;
+    document.addEventListener('phrx', rxChip);
     p.querySelector('#phai-vx').onclick = function () { voiceEnd(false); };
     p.querySelector('#phai-vp').onclick = voicePause;
     p.querySelector('#phai-vs').onclick = function () { voiceEnd(true); };
@@ -452,6 +454,21 @@
     if (out.length < 3 && has('mBest')) mBest(q, L, 6).forEach(function (o) { if (out.indexOf(o.x) < 0) out.push(o.x); });
     return out.slice(0, 8);
   }
+  /* ---------- 📷 photo of the doctor's prescription: only a photo (no reading), goes as page 1 of the bill PDF ---------- */
+  function rxTake() {
+    if (!window.PHRX) { add('<div class="a er">ছবির অংশ লোড হয়নি। Ctrl+Shift+R দিন।</div>'); return; }
+    var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.setAttribute('capture', 'environment');
+    f.onchange = async function () { var x = f.files && f.files[0]; if (!x) return; try { PHRX.set(await PHRX.shrink(x)); } catch (e) { add('<div class="a er">ছবিটা খোলা গেল না, আবার তুলুন।</div>'); } };
+    f.click();
+  }
+  function rxChip(ev) {
+    var old = document.getElementById('phai-rx'); if (old) old.remove();
+    var u = window.PHRX && PHRX.get();
+    if (!u) { if (ev && ev.detail && ev.detail.saved) add('<div class="a ok">প্রেসক্রিপশনের ছবি বিলের সঙ্গে জমা হয়েছে, PDF-এর প্রথম পাতায় যাচ্ছে।</div>'); return; }
+    var c = el('div', { id: 'phai-rx', style: 'display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid #99e2d6;background:#e6fffa;border-radius:10px;font-size:13px' }, '<img src="' + u + '" style="width:38px;height:38px;object-fit:cover;border-radius:6px"><span style="flex:1">প্রেসক্রিপশনের ছবি নেওয়া হয়েছে। পরের বিলের সঙ্গে PDF-এর প্রথম পাতায় যাবে।</span><button type="button" class="b" style="background:#fff;color:#c81e1e;border:1px solid #f5c2c2;padding:3px 8px">✕</button>');
+    c.querySelector('button').onclick = function () { PHRX.clear(); };
+    var ft = document.getElementById('phai-ft'); ft.insertBefore(c, ft.querySelector('.r1'));
+  }
   var QB = null;   /* the open typed bill: { setCust(name, phone), pick(medicine) } */
   function quickBill(o) {
     o = o || {};
@@ -468,6 +485,7 @@
       + '<div class="ch"><span class="l">ডিসকাউন্ট</span>' + [0, 5, 10, 15].map(function (d) { return '<button type="button" data-d="' + d + '"' + (d ? '' : ' class="on"') + '>' + (d ? d + '%' : 'নেই') + '</button>'; }).join('') + '<input id="qb-dc" inputmode="decimal" placeholder="অন্য %"></div>'
       + '<div class="ch"><span class="l">রিফিল</span>' + [0].concat(RD).map(function (d) { return '<button type="button" data-r="' + d + '"' + (refv === d ? ' class="on"' : '') + '>' + (d ? d + ' দিন' : 'নেই') + '</button>'; }).join('') + '</div>'
       + '<div class="ch"><span class="l">পেমেন্ট</span>' + ['cash', 'upi', 'card'].map(function (x) { return '<button type="button" data-y="' + x + '"' + (x === 'cash' ? ' class="on"' : '') + '>' + x.toUpperCase() + '</button>'; }).join('') + '</div>'
+      + '<div class="ch"><span class="l">প্রেসক্রিপশন</span><button type="button" id="qb-cam">📷 ছবি তুলুন</button><span class="tiny" id="qb-camst"></span></div>'
       + '<div class="tiny" id="qb-msg" style="margin-top:8px"></div><button type="button" class="go" id="qb-go">✓ বিল করো ও WhatsApp-এ পাঠাও</button></div>'
       + '<div class="row" style="margin-top:8px"><button type="button" class="no" id="qb-x">বাতিল</button></div></div>');
     var f = w.querySelector('#phai-qbf'), $ = function (s) { return f.querySelector(s); };
@@ -548,6 +566,8 @@
     $('#qb-dc').oninput = function () { var v = parseFloat(this.value); disc = v >= 0 && v <= 100 ? v : 0; [].forEach.call(f.querySelectorAll('[data-d]'), function (x) { x.classList.remove('on'); }); };
     [].forEach.call(f.querySelectorAll('[data-r]'), function (b) { b.onclick = function () { refv = +b.getAttribute('data-r'); [].forEach.call(f.querySelectorAll('[data-r]'), function (x) { x.classList.toggle('on', x === b); }); }; });
     [].forEach.call(f.querySelectorAll('[data-y]'), function (b) { b.onclick = function () { payv = b.getAttribute('data-y'); [].forEach.call(f.querySelectorAll('[data-y]'), function (x) { x.classList.toggle('on', x === b); }); }; });
+    function camSt() { var st = $('#qb-camst'); if (st) st.textContent = window.PHRX && PHRX.get() ? '✓ ছবি নেওয়া হয়েছে (PDF-এর প্রথম পাতা)' : ''; }
+    $('#qb-cam').onclick = rxTake; document.addEventListener('phrx', camSt); camSt();
     $('#qb-go').onclick = async function () {
       var msg = $('#qb-msg'), go = this, name = nIn.value.trim(), ph = pIn.value.trim();
       msg.innerHTML = '';
