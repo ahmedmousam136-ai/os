@@ -430,14 +430,16 @@
     bill: async function (p, box) {
       if (!has('cartAdd') || !has('posRender')) throw new Error('বিলিং অংশ লোড হয়নি।');
       if (!p.items || !p.items.length) { if (p.discount_pct != null) return ACT.discount(p, box); box.innerHTML = '<div class="a">কোন ওষুধ কতটা বিল করবেন বলুন।</div>'; return; }
+      if (p.days && p._said && !/রিফিল|রিমাইন্ডার|মনে করা|refill|remind/i.test(p._said)) p.days = null;   /* "৫ দিন" of a medicine course is not a refill */
+      var hasDose = function (x) { return x && (x.m || x.a || x.n || x.food || x.days || x.note); };
       box.innerHTML = '<div class="a">বিলের খসড়া:</div>';
       matchItems(p.items, box, function (rows) {
         if (!rows.length) return;
-        var body = rows.map(function (r) { var q = units(r.m, r.it), ok = q <= Number(r.m.stock || 0); return '<div class="it"><span>' + esc(r.m.name) + '</span><span>' + esc(human(r.m, q)) + (ok ? '' : ' · <b class="warn">স্টকে ' + esc(human(r.m, Number(r.m.stock || 0))) + '</b>') + '</span></div>'; }).join('')
+        var body = rows.map(function (r) { var q = units(r.m, r.it), ok = q <= Number(r.m.stock || 0); return (hasDose(r.it) && window.PHDOSE ? '<div class="tiny" style="margin-top:4px">💊 ' + esc(PHDOSE.summary(r.it)) + '</div>' : '') + '<div class="it"><span>' + esc(r.m.name) + '</span><span>' + esc(human(r.m, q)) + (ok ? '' : ' · <b class="warn">স্টকে ' + esc(human(r.m, Number(r.m.stock || 0))) + '</b>') + '</span></div>'; }).join('')
           + (p.discount_pct != null ? '<div class="it"><span>ডিসকাউন্ট</span><span>' + p.discount_pct + '%</span></div>' : '');
         confirmCard(box, 'কার্টে বসাব?', body, '✓ কার্টে দাও', function () {
           var short = [];
-          rows.forEach(function (r) { var res = cartAdd(r.m.id, units(r.m, r.it)); if (res && res.short > 0) short.push(r.m.name); });
+          rows.forEach(function (r) { var res = cartAdd(r.m.id, units(r.m, r.it)); if (res && res.short > 0) short.push(r.m.name); if (hasDose(r.it) && window.PHDOSE) PHDOSE.set(r.m.id, r.it); });
           if (p.discount_pct != null && document.getElementById('c-disc') && !document.getElementById('c-disc').disabled) document.getElementById('c-disc').value = p.discount_pct;
           posRender(); if (has('dTab')) dTab('pos');
           if (p.customer || p.phone) { setTimeout(function () { ACT.bill_customer(p, add('')); }, 60); return 'কার্টে বসানো হয়েছে।' + (short.length ? '<br><span class="warn">স্টক কম: ' + esc(short.join(', ')) + '</span>' : ''); }
@@ -498,7 +500,10 @@
     dose: async function (p, box) {
       if (!window.PHDOSE) throw new Error('নিয়মের অংশ লোড হয়নি। পাতাটা Ctrl+Shift+R দিয়ে আবার খুলুন।');
       var cart = (window.CART || []).filter(function (c) { return c.qty > 0; });
-      if (!cart.length) { box.innerHTML = '<div class="a">আগে ওষুধ বিলে বসান, তারপর খাওয়ার নিয়ম বলুন।</div>'; return; }
+      if (!cart.length) {
+        if ((p.items || []).some(function (x) { return Number(x.qty) > 0; })) return ACT.bill(p, box);   /* "2 পাতা ... রাতে একটা": one command does it all */
+        box.innerHTML = '<div class="a">আগে ওষুধ বিলে বসান, তারপর খাওয়ার নিয়ম বলুন।</div>'; return;
+      }
       var its = (p.items || []).filter(function (x) { return x.name && (x.m || x.a || x.n || x.food || x.days || x.note); });
       if (!its.length) { box.innerHTML = '<div class="a">কোন ওষুধ কখন খাবে বলুন, যেমন "Cetirizine রাতে একটা খাবারের পরে পাঁচ দিন"।</div>'; return; }
       function nm(id) { return ((window.MEDMAP || {})[id] || {}).name || ''; }
