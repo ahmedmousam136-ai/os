@@ -21,7 +21,7 @@
 
   /* ── styles: only small additions, using the page's colours ── */
   var css = document.createElement('style');
-  css.textContent = '#mod-abha .modal{max-width:560px}' +
+  css.textContent = '#mod-abha{z-index:1000!important}#mod-abha .modal{max-width:560px}' +
     '.abx-sbx{font-size:11px;font-weight:700;color:var(--amber,#b7791f);background:rgba(183,121,31,.1);border-radius:6px;padding:4px 8px;display:inline-block}' +
     '.abx-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}' +
     '.abx-big{border:1px solid var(--border);background:var(--surface);border-radius:var(--r-md,12px);padding:14px;text-align:left;cursor:pointer;color:var(--text-primary);min-height:90px}' +
@@ -61,8 +61,40 @@
       box.parentNode.appendChild(c);
     });
   }
+
+  /* ── the new AuraScale design (nh-ui.js) draws its own menu inside #aura-ui. There, "ABDM" in the menu and the
+        dashboard's ABDM card ("Open") now open this real ABHA screen instead of the old simulated page. ── */
+  function aui() { var h = document.getElementById('aura-ui'); return h && h.shadowRoot; }
+  var auiHooked = false, auiT = null, linked = null;
+  function hookAui() {
+    var r = aui(); if (!r) return;
+    if (!auiHooked) {
+      auiHooked = true;
+      r.addEventListener('click', function (e) {
+        var t = e.target.closest && e.target.closest('[data-act="nav"][data-v="abdm"],[data-act="abhaModal"]');
+        if (!t) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        open(null);
+      }, true);
+      new MutationObserver(function () { clearTimeout(auiT); auiT = setTimeout(fixCard, 120); }).observe(r, { childList: true, subtree: true });
+      countLinked();
+    }
+    fixCard();
+  }
+  async function countLinked() {
+    try { if (!cid() || !sb()) { setTimeout(countLinked, 1500); return; } var q = await sb().from('abdm_abha_links').select('id', { count: 'exact', head: true }).eq('clinic_id', cid()); if (!q.error) { linked = q.count || 0; var r = aui(); var c = r && r.querySelector('[data-abx-real]'); if (c) { c.removeAttribute('data-abx-real'); fixCard(); } } } catch (e) { }
+  }
+  function fixCard() {
+    var r = aui(); if (!r) return;
+    var h = r.getElementById('abH'); if (!h) return;
+    var sec = h.closest('section'); if (!sec || sec.hasAttribute('data-abx-real')) return;
+    sec.setAttribute('data-abx-real', '1');
+    sec.innerHTML = '<div class="card-h"><h2 id="abH">ABHA (ABDM)</h2><span class="st st-pending">Sandbox</span></div>' +
+      '<p style="color:var(--text-2)">রোগীর ABHA তৈরি বা যাচাই করুন। আসল ABDM sandbox-এর সঙ্গে যুক্ত।' + (linked != null ? ' ABHA যুক্ত রোগী: <b>' + linked + '</b>' : '') + '</p>' +
+      '<button class="btn btn-secondary" data-act="nav" data-v="abdm" style="margin-top:10px">🆔 ABHA খুলুন</button>';
+  }
   var mo = null, moT = null;
-  function watch() { if (mo || !document.body) return; mo = new MutationObserver(function () { clearTimeout(moT); moT = setTimeout(attachAll, 150); }); mo.observe(document.body, { childList: true, subtree: true }); }
+  function watch() { if (mo || !document.body) return; mo = new MutationObserver(function () { clearTimeout(moT); moT = setTimeout(function () { attachAll(); hookAui(); }, 150); }); mo.observe(document.body, { childList: true, subtree: true }); }
 
   function mount() {
     if ($('mod-abha')) return true;
@@ -289,6 +321,7 @@
         if (r.error) { S.err = /does not exist|schema cache/i.test(r.error.message) ? 'ABDM-এর SQL (abdm-2.sql) চালানো বাকি।' : r.error.message; return; }
         S.link = r.data;
         if (S.onLinked) try { S.onLinked(p); } catch (e) { }
+        countLinked();
         note('ABHA যুক্ত হল: ' + (pt.full_name || ''));
         S.step = 'home';
       });
@@ -325,5 +358,5 @@
     var p = $('abx-body') && $('abx-body').querySelector('.msub'); if (p && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') { e.preventDefault(); p.click(); }
   });
 
-  var tries = 0; (function boot() { if (!mount() && ++tries < 80) { setTimeout(boot, 250); return; } watch(); })();
+  var tries = 0; (function boot() { if (!mount() && ++tries < 80) { setTimeout(boot, 250); return; } watch(); hookAui(); })();
 })();
