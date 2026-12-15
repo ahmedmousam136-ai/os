@@ -7,9 +7,18 @@
 (function () {
   if (window.__phAI) return; window.__phAI = true;
   var SUPN = null, LASTI = '';
+  /* conversation memory: last messages of this chat, kept in this browser for 3 hours of quiet; sent with each question
+     so a follow-up ("ওর নম্বর 98…", "আরেকটা দাও") is understood. Long-term facts (GST number etc.) are kept on the server. */
+  var HIST = [];
+  function histKey() { try { return 'phai-h-' + _clinicId; } catch (e) { return 'phai-h'; } }
+  function histLoad() { try { var o = JSON.parse(localStorage.getItem(histKey()) || 'null'); HIST = o && (Date.now() - o.at < 3 * 3600e3) && Array.isArray(o.h) ? o.h : []; } catch (e) { HIST = []; } }
+  function histSave() { try { localStorage.setItem(histKey(), JSON.stringify({ at: Date.now(), h: HIST.slice(-12) })); } catch (e) {} }
+  function histAdd(r, t) { t = String(t || '').replace(/\s+/g, ' ').trim(); if (!t) return; HIST.push({ r: r, t: t.slice(0, 300) }); if (HIST.length > 12) HIST = HIST.slice(-12); histSave(); }
+  function histClear() { HIST = []; LASTI = ''; try { localStorage.removeItem(histKey()); } catch (e) {} }
+  function histSum(intent, p) { try { var it = (p.items || []).map(function (x) { return x.name + (x.qty ? ' ×' + x.qty + (x.unit ? ' ' + x.unit : '') : ''); }).join(', '); return '[' + intent + '] ' + [p.customer, p.phone, p.supplier, it, p.discount_pct != null ? p.discount_pct + '%' : '', p.days ? p.days + ' days' : ''].filter(Boolean).join(' · '); } catch (e) { return '[' + intent + ']'; } }
   var S = { open: false, rec: null, chunks: [], t0: 0, timer: null, busy: false };
   var css = '#phai-btn{position:fixed;left:18px;bottom:18px;z-index:900;border:0;border-radius:28px;padding:12px 18px;background:#0f766e;color:#fff;font:600 15px system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer}'
-    + '#phai{position:fixed;left:18px;bottom:76px;z-index:901;width:min(380px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 110px));display:none;flex-direction:column;background:#fff;color:#1f2933;border:1px solid #d9e2ec;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.18);font:14px/1.45 system-ui,sans-serif;overflow:hidden}'
+    + '#phai{position:fixed;left:18px;bottom:76px;z-index:901;width:min(380px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 110px));display:none;flex-direction:column;background:#fff;color:#1f2933;border:1px solid #d9e2ec;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.18);font:15px/1.5 system-ui,sans-serif;overflow:hidden}'
     + '#phai.on{display:flex}#phai .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid #eef2f6;font-weight:700}#phai .hd>span:first-child{min-width:0}#phai .hd>span:last-child{display:flex;flex-shrink:0;white-space:nowrap}#phai .hd small{display:block;font-weight:500;color:#52606d;font-size:12px}'
     + '#phai .bd{flex:1;overflow:auto;padding:12px 14px}#phai .q{background:#f0f4f8;border-radius:10px;padding:8px 10px;margin:8px 0 4px;align-self:flex-end}#phai .a{padding:4px 2px 8px}#phai .it{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed #e4e7eb;padding:3px 0;font-size:13px}#phai .it span:last-child{color:#52606d;text-align:right}'
     + '#phai .ft{display:flex;gap:8px;padding:10px;border-top:1px solid #eef2f6}#phai input{flex:1;min-width:0;border:1px solid #cbd2d9;border-radius:10px;padding:9px 10px;font:inherit}#phai button.b{border:0;border-radius:10px;padding:0 12px;background:#0f766e;color:#fff;font:inherit;font-weight:600;cursor:pointer}#phai button.mic{background:#e6fffa;color:#0f766e;border:1px solid #99e2d6}#phai button.mic.rec{background:#c81e1e;color:#fff;border-color:#c81e1e}'
@@ -19,7 +28,7 @@
     /* v18: anchored top AND bottom, so the head (with ✕) can never go off screen; the inside scrolls, not the page */
     + '#phai{top:16px;max-height:none;height:auto}#phai .hd,#phai .ft{flex-shrink:0}#phai .bd{min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}'
     + '@media(max-width:899px){#phai{top:8px;bottom:8px;left:8px;right:8px;width:auto;height:auto;border-radius:14px}body.phai-r #phai{left:8px;right:8px}body.phai-lock{overflow:hidden;touch-action:none}#phai{touch-action:auto}}'
-    + '@media(min-width:900px){#phai{width:60vw;max-width:60vw;top:16px;bottom:76px;height:auto;max-height:none}}'
+    + '@media(min-width:900px){#phai{width:min(1180px,76vw);max-width:none;top:12px;bottom:72px;height:auto;max-height:none}}'
     + '#phai .qb input,#phai .qb select{font:inherit;padding:8px 10px;border:1px solid #cbd2d9;border-radius:9px;width:100%;box-sizing:border-box}#phai .qb label{display:block;font-size:12px;color:#52606d;margin-top:8px}'
     + '#phai .qg{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}#phai .sug{border:1px solid #d9e2ec;border-radius:10px;margin-top:4px;overflow:hidden;display:none}#phai .sug.on{display:block}'
     + '#phai .sg{display:flex;align-items:center;gap:10px;padding:7px 10px;cursor:pointer;border-bottom:1px solid #f0f4f8}#phai .sg:last-child{border-bottom:0}#phai .sg.hi,#phai .sg:hover{background:#e6fffa}'
@@ -31,20 +40,21 @@
     + '#phai .ch input{width:70px;padding:5px 8px}#phai .qty{display:inline-flex;align-items:center;gap:6px}#phai .qty button{width:28px;height:28px;border-radius:8px;border:1px solid #cbd2d9;background:#fff;font-weight:700;cursor:pointer}'
     + '#phai-ac{display:none;border:1px solid #d9e2ec;border-radius:12px;max-height:46vh;overflow:auto;background:#fff;box-shadow:0 -6px 18px rgba(0,0,0,.06)}#phai-ac .gh{font-size:11px;color:#52606d;padding:6px 10px 2px;font-weight:700;letter-spacing:.02em}#phai-ac .tip{font-size:11px;color:#7b8794;padding:4px 10px 6px}'
     + '#phai .qb .go{width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px;background:#0f766e;color:#fff;font:700 15px system-ui;cursor:pointer}#phai .qb .go:disabled{background:#9fb3c8;cursor:not-allowed}'
-    + '#phai textarea{flex:1;min-width:0;border:1px solid #cbd2d9;border-radius:10px;padding:9px 10px;font:inherit;line-height:1.4;resize:none;height:40px;max-height:96px;overflow-y:auto}'
+    + '#phai textarea{flex:1;min-width:0;border:1px solid #cbd2d9;border-radius:10px;padding:9px 10px;font:inherit;line-height:1.4;resize:none;height:52px;max-height:180px;overflow-y:auto;font-size:15px}'
     + '#phai .ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#phai .ex button{border:1px solid #cbd2d9;background:#fff;border-radius:14px;padding:4px 10px;font:12px system-ui;cursor:pointer}#phai .er{color:#c81e1e}#phai .mt{height:4px;background:#eef2f6}#phai .mt i{display:block;height:4px;background:#0f766e}';
   function el(t, a, h) { var e = document.createElement(t); if (a) for (var k in a) e.setAttribute(k, a[k]); if (h != null) e.innerHTML = h; return e; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  var EX = ['কোন ওষুধ কম আছে?', 'আজকের বিক্রি কত?', 'ডিস্ট্রিবিউটরের লিস্ট দাও', 'কম স্টকের অর্ডার বানাও', 'আজ যারা ওষুধ নিয়েছে সবাইকে ৩০ দিন পরে রিফিল দাও'];
+  var EX = ['কোন ওষুধ কম আছে?', 'আজকের বিক্রি কত?', 'ডিস্ট্রিবিউটরের লিস্ট দাও', 'কম স্টকের অর্ডার বানাও', 'আজ যারা ওষুধ নিয়েছে সবাইকে ৩০ দিন পরে রিফিল দাও', 'কী কী মনে রেখেছ?'];
   function build() {
     var st = el('style', null, css); document.head.appendChild(st);
     var btn = el('button', { id: 'phai-btn', type: 'button', title: 'AuraScale AI' }, '✦ AI সহকারী'); document.body.appendChild(btn);
     var p = el('div', { id: 'phai', role: 'dialog', 'aria-label': 'AuraScale AI' });
-    p.innerHTML = '<div class="hd"><span>AuraScale AI <small id="phai-use"></small></span><span><button type="button" class="b" id="phai-side" title="প্যানেল অন্য পাশে সরান" style="background:#fff;color:#52606d;border:1px solid #d9e2ec;padding:3px 8px;margin-right:6px;font-size:13px">⇆</button><button type="button" class="b" id="phai-set" title="সেটিং" style="background:#e6fffa;color:#0f766e;border:1px solid #99e2d6;padding:3px 10px;margin-right:6px;font-size:13px">⚙ সেটিং</button><button type="button" class="b" id="phai-x" style="background:#fff;color:#52606d;padding:2px 8px">✕</button></span></div><div class="mt"><i id="phai-mt" style="width:0"></i></div>'
+    p.innerHTML = '<div class="hd"><span>AuraScale AI <small id="phai-use"></small></span><span><button type="button" class="b" id="phai-new" title="নতুন কথা শুরু (আগের কথা ভুলে যাবে, মনে রাখা জিনিস থাকবে)" style="background:#fff;color:#52606d;border:1px solid #d9e2ec;padding:3px 8px;margin-right:6px;font-size:13px">＋ নতুন</button><button type="button" class="b" id="phai-side" title="প্যানেল অন্য পাশে সরান" style="background:#fff;color:#52606d;border:1px solid #d9e2ec;padding:3px 8px;margin-right:6px;font-size:13px">⇆</button><button type="button" class="b" id="phai-set" title="সেটিং" style="background:#e6fffa;color:#0f766e;border:1px solid #99e2d6;padding:3px 10px;margin-right:6px;font-size:13px">⚙ সেটিং</button><button type="button" class="b" id="phai-x" style="background:#fff;color:#52606d;padding:2px 8px">✕</button></span></div><div class="mt"><i id="phai-mt" style="width:0"></i></div>'
       + '<div class="bd" id="phai-bd"><div class="a">বাংলা বা ইংরেজিতে লিখুন, অথবা 🎤 চেপে বলুন, শেষ হলে ↑ চাপুন। স্টক, মেয়াদ, বিক্রি জানতে পারেন; অর্ডার, বিল, ডিসকাউন্ট আর রিফিলও বলতে পারেন। কিছু পাঠানো বা বদলানোর আগে আপনাকে দেখিয়ে জিজ্ঞেস করবে।<div class="ex" id="phai-ex"></div></div></div>'
       + '<div class="ft" id="phai-ft"><div class="r1"><button type="button" class="b mic" id="phai-mic" title="বলুন">🎤</button><button type="button" class="b mic" id="phai-cam" title="প্রেসক্রিপশনের ছবি">📷</button><textarea id="phai-in" rows="1" placeholder="যেমন: কোন ওষুধ কম আছে?" maxlength="500"></textarea><button type="button" class="b" id="phai-go">পাঠান</button></div>'
       + '<div class="vb"><button type="button" class="cb" id="phai-vx" title="বাতিল"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><canvas id="phai-wave" width="400" height="68"></canvas><span class="tm" id="phai-tm">0:00</span><button type="button" class="cb" id="phai-vp" title="থামান"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button><button type="button" class="cb send" id="phai-vs" title="পাঠান"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div>';
     document.body.appendChild(p);
+    p.querySelector('#phai-new').onclick = function () { histClear(); add('<div class="a" style="color:#52606d">নতুন কথা শুরু। আগের কথোপকথন মুছে গেল; যা মনে রাখতে বলেছিলেন (যেমন GST নম্বর) সেগুলো থাকবে।</div>'); };
     var ex = p.querySelector('#phai-ex'); EX.forEach(function (t) { var b = el('button', { type: 'button' }, esc(t)); b.onclick = function () { ask({ text: t }, t); }; ex.appendChild(b); });
     btn.onclick = function () { S.open = !S.open; p.classList.toggle('on', S.open); lockPage(); if (S.open) { status(); setTimeout(function () { p.querySelector('#phai-in').focus(); }, 50); } };
     p.querySelector('#phai-x').onclick = btn.onclick;
@@ -203,6 +213,7 @@
       body.clinic_id = _clinicId;
       try { if (!SUPN) SUPN = (await supList()).map(function (s) { return s.name; }); body.suppliers = SUPN.slice(0, 80); } catch (e) {}
       if (LASTI) body.prev_intent = LASTI;
+      if (!HIST.length) histLoad(); if (HIST.length) body.history = HIST.slice(-10);
       if (body.audio_base64) body.keyterms = keyterms();
       var r = await _supa.functions.invoke('ph-assistant', { body: body });
       var d = r.data; if (r.error) { try { d = await r.error.context.json(); } catch (e) { d = null; } }
@@ -215,6 +226,8 @@
       if (PENDPH) { var pv2 = parsePhone(d.transcript || '') || (d.parsed && d.parsed.phone && /^[6-9]\d{9}$/.test(d.parsed.phone) ? d.parsed.phone : null); if (pv2 && gotPhone(pv2)) { w.remove(); if (d.voice) meterV(d.voice); return; } }
       if (PEND) { var d2 = parseDays(d.transcript || ''); if (d2 === null && d.intent === 'refill' && d.parsed && d.parsed.days && !d.parsed.customer && !d.parsed.phone) d2 = d.parsed.days; if (d2 !== null) { w.remove(); if (d.voice) meterV(d.voice); gotDays(d2); return; } PEND.card.insertAdjacentHTML('beforeend', '<div class="tiny">নতুন কমান্ড এসেছে, রিফিলের প্রশ্ন বাদ।</div>'); PEND = null; }
       if (d.voice) meterV(d.voice); else meter(Number(d.used_paise), Number(d.cap_paise)); LASTI = d.intent || '';
+      histAdd('u', shown || body.text || d.transcript || '');
+      histAdd('a', d.parsed && ACT[d.intent] ? histSum(d.intent, d.parsed) : (d.answer || '') + (d.items && d.items.length ? ' ' + d.items.slice(0, 8).map(function (x) { return x.name + ': ' + x.detail; }).join('; ') : ''));
       if (d.parsed && ACT[d.intent]) { w.innerHTML = ''; try { d.parsed._said = d.transcript || ''; await ACT[d.intent](d.parsed, w); } catch (e) { w.innerHTML = '<div class="a er">' + esc('এটা করা গেল না: ' + (e && e.message || e)) + '</div>'; } return; }
       w.innerHTML = '<div class="a">' + esc(d.answer) + (d.items && d.items.length ? '<div style="margin-top:6px">' + d.items.map(function (x) { return '<div class="it"><span>' + esc(x.name) + '</span><span>' + esc(x.detail) + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
       meter(Number(d.used_paise), Number(d.cap_paise));
@@ -229,7 +242,7 @@
   var V = null;
   function inp() { return document.getElementById('phai-in'); }
   /* the box grows to 4 lines; after that the oldest words scroll up and the newest stay in sight */
-  function grow() { var t = inp(); if (!t) return; t.style.height = '40px'; t.style.height = Math.min(96, t.scrollHeight + 2) + 'px'; t.scrollTop = t.scrollHeight; }
+  function grow() { var t = inp(); if (!t) return; t.style.height = '52px'; t.style.height = Math.min(180, Math.max(52, t.scrollHeight + 2)) + 'px'; t.scrollTop = t.scrollHeight; }
   function fmt(ms) { var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
   async function startRec() {
     if (V || S.busy) return;
