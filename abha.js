@@ -39,8 +39,30 @@
     '.abx-consent{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.55;color:var(--text-secondary);background:var(--bg);border-radius:8px;padding:10px 12px}' +
     '.abx-consent input{width:20px;height:20px;flex-shrink:0;margin-top:2px}' +
     '.abx-img{max-width:100%;border-radius:8px;border:1px solid var(--border)}' +
-    '@media(max-width:520px){.abx-two{grid-template-columns:minmax(0,1fr)}}';
+    '@media(max-width:520px){.abx-two{grid-template-columns:minmax(0,1fr)}}' +
+    /* sidebar button: owner and receptionist (doctors and others do not register patients) */
+    'body[data-role]:not([data-role="owner"]):not([data-role="receptionist"]) #abx-nav{display:none!important}';
   document.head.appendChild(css);
+
+  /* a "🆔 ABHA" button under every ABHA box (nh.html: #ay-abha · receptionist.html: #ay-abha, #ay-abha-in, #bp-ay-abha) */
+  function curPatient() {
+    try { if (typeof _currentPatientId !== 'undefined' && _currentPatientId) return _currentPatientId; } catch (e) { }
+    try { if (typeof _bpPatientId !== 'undefined' && _bpPatientId) return _bpPatientId; } catch (e) { }
+    try { if (typeof _pid !== 'undefined' && _pid) return _pid; } catch (e) { }
+    return null;
+  }
+  function attachAll() {
+    ['ay-abha', 'ay-abha-in', 'bp-ay-abha'].forEach(function (id) {
+      var box = $(id); if (!box || box.dataset.abx) return;
+      box.dataset.abx = '1';
+      var c = document.createElement('button'); c.type = 'button'; c.className = 'qbtn'; c.style.marginTop = '6px';
+      c.textContent = '🆔 ABHA তৈরি / যাচাই (ABDM)';
+      c.onclick = function () { open(curPatient(), function (p) { box.value = p.abha_number || p.abha_address || ''; box.dispatchEvent(new Event('input', { bubbles: true })); }); };
+      box.parentNode.appendChild(c);
+    });
+  }
+  var mo = null, moT = null;
+  function watch() { if (mo || !document.body) return; mo = new MutationObserver(function () { clearTimeout(moT); moT = setTimeout(attachAll, 150); }); mo.observe(document.body, { childList: true, subtree: true }); }
 
   function mount() {
     if ($('mod-abha')) return true;
@@ -56,14 +78,7 @@
       b.onclick = function () { open(null); };
       pt.parentNode.insertBefore(b, pt.nextSibling);
     }
-    // button next to the ABHA box in the Ayushman case form
-    var ay = $('ay-abha');
-    if (ay && !$('abx-ay')) {
-      var c = document.createElement('button'); c.type = 'button'; c.id = 'abx-ay'; c.className = 'qbtn'; c.style.marginTop = '6px';
-      c.textContent = '🆔 ABHA তৈরি / যাচাই (ABDM)';
-      c.onclick = function () { var id = null; try { id = _currentPatientId; } catch (e) { } open(id, function (p) { ay.value = p.abha_number || p.abha_address || ''; }); };
-      ay.parentNode.appendChild(c);
-    }
+    attachAll();
     return true;
   }
 
@@ -310,5 +325,5 @@
     var p = $('abx-body') && $('abx-body').querySelector('.msub'); if (p && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') { e.preventDefault(); p.click(); }
   });
 
-  var tries = 0; (function boot() { if (!mount() && ++tries < 80) setTimeout(boot, 250); })();
+  var tries = 0; (function boot() { if (!mount() && ++tries < 80) { setTimeout(boot, 250); return; } watch(); })();
 })();
