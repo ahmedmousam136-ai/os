@@ -16,7 +16,10 @@
     + '#phai .card{border:1px solid #d9e2ec;border-radius:12px;padding:10px;margin:6px 0}#phai .card h4{margin:0 0 6px;font-size:14px}#phai .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}#phai .row button{border:0;border-radius:10px;padding:8px 12px;font:600 13px system-ui;cursor:pointer;background:#0f766e;color:#fff}#phai .row button.no{background:#f0f4f8;color:#1f2933}#phai .row button:disabled{opacity:.5}#phai .warn{color:#b45309;font-size:13px}#phai .ok{color:#0f766e;font-weight:600}'
     + '#phai .ft{flex-direction:column}#phai .ft .r1{display:flex;gap:8px;align-items:flex-end}#phai .ft .r1 button{height:40px}#phai .vb{display:none;align-items:center;gap:8px}#phai .ft.voice .vb{display:flex}#phai .ft.voice .r1 .mic,#phai .ft.voice .r1 #phai-go{display:none}#phai .vb canvas{flex:1;height:34px;min-width:0}#phai .vb .tm{font:12px system-ui;color:#52606d;min-width:34px;text-align:right}#phai .cb{width:36px;height:36px;border-radius:50%;border:1px solid #cbd2d9;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#1f2933}#phai .cb.send{background:#1f2933;border-color:#1f2933;color:#fff}#phai .set{border:1px solid #d9e2ec;border-radius:12px;padding:10px;margin-bottom:8px;font-size:13px}#phai .set label{display:flex;gap:8px;align-items:flex-start}'
     + 'body.phai-r #phai-btn,body.phai-r #phai{left:auto;right:18px}'
-    + '@media(min-width:900px){#phai{width:60vw;max-width:60vw;height:calc(100vh - 100px);max-height:calc(100vh - 100px)}}'
+    /* v18: anchored top AND bottom, so the head (with ✕) can never go off screen; the inside scrolls, not the page */
+    + '#phai{top:16px;max-height:none;height:auto}#phai .hd,#phai .ft{flex-shrink:0}#phai .bd{min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}'
+    + '@media(max-width:899px){#phai{top:8px;bottom:8px;left:8px;right:8px;width:auto;height:auto;border-radius:14px}body.phai-r #phai{left:8px;right:8px}body.phai-lock{overflow:hidden;touch-action:none}#phai{touch-action:auto}}'
+    + '@media(min-width:900px){#phai{width:60vw;max-width:60vw;top:16px;bottom:76px;height:auto;max-height:none}}'
     + '#phai .qb input,#phai .qb select{font:inherit;padding:8px 10px;border:1px solid #cbd2d9;border-radius:9px;width:100%;box-sizing:border-box}#phai .qb label{display:block;font-size:12px;color:#52606d;margin-top:8px}'
     + '#phai .qg{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}#phai .sug{border:1px solid #d9e2ec;border-radius:10px;margin-top:4px;overflow:hidden;display:none}#phai .sug.on{display:block}'
     + '#phai .sg{display:flex;align-items:center;gap:10px;padding:7px 10px;cursor:pointer;border-bottom:1px solid #f0f4f8}#phai .sg:last-child{border-bottom:0}#phai .sg.hi,#phai .sg:hover{background:#e6fffa}'
@@ -43,7 +46,7 @@
       + '<div class="vb"><button type="button" class="cb" id="phai-vx" title="বাতিল"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><canvas id="phai-wave" width="400" height="68"></canvas><span class="tm" id="phai-tm">0:00</span><button type="button" class="cb" id="phai-vp" title="থামান"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button><button type="button" class="cb send" id="phai-vs" title="পাঠান"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div>';
     document.body.appendChild(p);
     var ex = p.querySelector('#phai-ex'); EX.forEach(function (t) { var b = el('button', { type: 'button' }, esc(t)); b.onclick = function () { ask({ text: t }, t); }; ex.appendChild(b); });
-    btn.onclick = function () { S.open = !S.open; p.classList.toggle('on', S.open); if (S.open) { status(); setTimeout(function () { p.querySelector('#phai-in').focus(); }, 50); } };
+    btn.onclick = function () { S.open = !S.open; p.classList.toggle('on', S.open); lockPage(); if (S.open) { status(); setTimeout(function () { p.querySelector('#phai-in').focus(); }, 50); } };
     p.querySelector('#phai-x').onclick = btn.onclick;
     p.querySelector('#phai-go').onclick = send;
     p.querySelector('#phai-in').addEventListener('keydown', function (e) { if (acKey(e)) return; if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
@@ -118,7 +121,7 @@
   var AC = { L: [], hi: -1, t: null, n: 0, cut: 0 };
   function acEl() { var e = document.getElementById('phai-ac'); if (!e) { e = el('div', { id: 'phai-ac' }); var ft = document.getElementById('phai-ft'); ft.insertBefore(e, ft.firstChild); } return e; }
   function acHide() { var e = document.getElementById('phai-ac'); if (e) { e.innerHTML = ''; e.style.display = 'none'; } AC.L = []; AC.hi = -1; }
-  function acSoon() { clearTimeout(AC.t); AC.t = setTimeout(acRun, 180); }
+  function acSoon() { AC.nav = false; clearTimeout(AC.t); AC.t = setTimeout(acRun, 180); }
   async function acRun() {
     var v = inp().value, seg = v.split(/[,،।\n]/).pop(), words = seg.trim().split(/\s+/).filter(Boolean), my = ++AC.n;
     if (!words.length || (typeof V !== 'undefined' && V)) return acHide();
@@ -146,11 +149,17 @@
       } catch (e) {}
     }
     if (my !== AC.n) return;
+    /* new customer: a full 10-digit mobile that this shop has never billed -> offer to start the bill with it */
+    if (byPh && /^[6-9]\d{9}$/.test(last) && !items.some(function (i) { return i.k === 'c'; })) {
+      var nm = [], k = words.length - 2;
+      while (k >= 0 && nm.length < 4 && /^[a-z\u0980-\u09ff.]+$/i.test(words[k])) { nm.unshift(words[k]); k--; }
+      items.push({ k: 'c', fresh: true, n: nm.join(' '), p: last, q: last, cut: 1 + nm.length });
+    }
     var cs = items.filter(function (i) { return i.k === 'c'; }).slice(0, 5), ms = items.filter(function (i) { return i.k === 'm'; });
     AC.L = cs.concat(ms); AC.hi = AC.L.length ? 0 : -1;
     var e = acEl(); if (!AC.L.length) return acHide();
     var h = '';
-    if (cs.length) h += '<div class="gh">কাস্টমার</div>' + cs.map(function (i, k) { return '<div class="sg" data-i="' + k + '"><div class="ph">👤</div><div class="t"><b>' + (byPh ? esc(i.n) : hl(i.n, i.q.split(' ')[0])) + '</b><small>' + (byPh ? hl(i.p, i.q) : esc(i.p)) + ' · শেষ বিল ' + new Date(i.at).toLocaleDateString('bn-IN', { day: 'numeric', month: 'short' }) + '</small></div></div>'; }).join('');
+    if (cs.length) h += '<div class="gh">কাস্টমার</div>' + cs.map(function (i, k) { if (i.fresh) return '<div class="sg" data-i="' + k + '"><div class="ph">➕</div><div class="t"><b>নতুন কাস্টমার' + (i.n ? ': ' + esc(i.n) : '') + '</b><small>' + esc(i.p) + ' · এই নম্বরে আগে বিল হয়নি, বিল শুরু করুন</small></div></div>'; return '<div class="sg" data-i="' + k + '"><div class="ph">👤</div><div class="t"><b>' + (byPh ? esc(i.n) : hl(i.n, i.q.split(' ')[0])) + '</b><small>' + (byPh ? hl(i.p, i.q) : esc(i.p)) + ' · শেষ বিল ' + new Date(i.at).toLocaleDateString('bn-IN', { day: 'numeric', month: 'short' }) + '</small></div></div>'; }).join('');
     if (ms.length) h += '<div class="gh">ওষুধ</div>' + ms.map(function (i, k) { var m = i.m, st = Number(m.stock || 0); return '<div class="sg" data-i="' + (cs.length + k) + '"><div class="ph">' + medPic(m) + '</div><div class="t"><b>' + hl(m.name, i.q) + '</b><small>' + (m.composition ? esc(m.composition) + ' · ' : '') + 'স্টক ' + (st > 0 ? esc(human(m, st)) : '<span style="color:#c81e1e">নেই</span>') + '</small></div></div>'; }).join('');
     h += '<div class="tip">চাপুন, অথবা ↑↓ দিয়ে বেছে Enter · Esc বন্ধ</div>';
     e.innerHTML = h; e.style.display = 'block';
@@ -160,9 +169,14 @@
   function acMark() { var e = document.getElementById('phai-ac'); if (!e) return; [].forEach.call(e.querySelectorAll('.sg'), function (x) { x.classList.toggle('hi', +x.getAttribute('data-i') === AC.hi); }); }
   function acKey(e) {
     if (!AC.L.length) return false;
-    if (e.key === 'ArrowDown') { e.preventDefault(); AC.hi = Math.min(AC.L.length - 1, AC.hi + 1); acMark(); return true; }
-    if (e.key === 'ArrowUp') { e.preventDefault(); AC.hi = Math.max(0, AC.hi - 1); acMark(); return true; }
-    if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') { if (AC.hi >= 0) { e.preventDefault(); acPick(AC.hi); return true; } }
+    if (e.key === 'ArrowDown') { e.preventDefault(); AC.nav = true; AC.hi = Math.min(AC.L.length - 1, AC.hi + 1); acMark(); return true; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); AC.nav = true; AC.hi = Math.max(0, AC.hi - 1); acMark(); return true; }
+    if (e.key === 'Tab' && AC.hi >= 0) { e.preventDefault(); acPick(AC.hi); return true; }
+    if (e.key === 'Enter' && !e.shiftKey && AC.hi >= 0) {
+      var words = inp().value.trim().split(/\s+/).filter(Boolean).length;
+      if (AC.nav || words <= 2) { e.preventDefault(); acPick(AC.hi); return true; }
+      acHide(); return false;   /* a longer sentence goes to the assistant, like a normal chat */
+    }
     if (e.key === 'Escape') { acHide(); return true; }
     return false;
   }
@@ -469,6 +483,9 @@
     c.querySelector('button').onclick = function () { PHRX.clear(); };
     var ft = document.getElementById('phai-ft'); ft.insertBefore(c, ft.querySelector('.r1'));
   }
+  /* phone: while the panel is open the page behind does not scroll, so dragging always moves the panel */
+  function lockPage() { var on = !!(document.getElementById('phai') || {}).classList && document.getElementById('phai').classList.contains('on'); document.body.classList.toggle('phai-lock', on && innerWidth < 900); }
+  setTimeout(function () { var pp = document.getElementById('phai'); if (pp && window.MutationObserver) new MutationObserver(lockPage).observe(pp, { attributes: true, attributeFilter: ['class'] }); }, 0);
   var QB = null;   /* the open typed bill: { setCust(name, phone), pick(medicine) } */
   function quickBill(o) {
     o = o || {};
@@ -541,6 +558,7 @@
     function drawRow(r, pd) {
       var box = el('div', { class: 'qr' }), pr = per(r.m), uName = pr > 1 ? 'পাতা' : (r.m.unit || 'পিস');
       box.innerHTML = '<div class="top"><span>' + esc(r.m.name) + '</span><span class="qty"><button type="button" data-q="-1">−</button><b class="qn">1</b> ' + esc(uName) + '<button type="button" data-q="1">+</button><button type="button" class="rm" title="বাদ দিন" style="margin-left:6px">✕</button></span></div>'
+        + '<div class="ch"><span class="l">চটজলদি</span>' + [['1-0-1', 1, 0, 1, 'after'], ['1-0-0', 1, 0, 0, 'after'], ['0-0-1', 0, 0, 1, 'after'], ['1-1-1', 1, 1, 1, 'after'], ['1-0-0 খালি পেটে', 1, 0, 0, 'before']].map(function (t) { return '<button type="button" data-tp="' + t.slice(1).join(',') + '">' + t[0] + (t[4] === 'after' ? ' পরে' : '') + '</button>'; }).join('') + '</div>'
         + '<div class="ch"><span class="l">কখন</span><button type="button" data-t="m">সকাল ☀️</button><button type="button" data-t="a">দুপুর 🌤</button><button type="button" data-t="n">রাত 🌙</button></div>'
         + '<div class="ch"><span class="l">খাবার</span><button type="button" data-f="before">খাবারের আগে</button><button type="button" data-f="after">খাবারের পরে</button></div>'
         + '<div class="ch"><span class="l">কত দিন</span>' + [3, 5, 7, 10, 15, 30].map(function (d) { return '<button type="button" data-dd="' + d + '">' + d + '</button>'; }).join('') + '<input class="dd" inputmode="numeric" placeholder="অন্য"></div>'
@@ -556,6 +574,8 @@
       /* tap: 0 → 1 → 2 → ½ → 0 */
       [].forEach.call(box.querySelectorAll('[data-t]'), function (b) { b.onclick = function () { var k = b.getAttribute('data-t'), v = r.d[k]; r.d[k] = v === 0 ? 1 : v === 1 ? 2 : v === 2 ? 0.5 : 0; paint(); }; });
       [].forEach.call(box.querySelectorAll('[data-f]'), function (b) { b.onclick = function () { var v = b.getAttribute('data-f'); r.d.food = r.d.food === v ? null : v; paint(); }; });
+      /* one tap = morning-noon-night + before/after, exactly as the prescription says; days still chosen below */
+      [].forEach.call(box.querySelectorAll('[data-tp]'), function (b) { b.onclick = function () { var t = b.getAttribute('data-tp').split(','); r.d.m = +t[0]; r.d.a = +t[1]; r.d.n = +t[2]; r.d.food = t[3]; paint(); }; });
       [].forEach.call(box.querySelectorAll('[data-dd]'), function (b) { b.onclick = function () { var v = +b.getAttribute('data-dd'); r.d.days = r.d.days === v ? null : v; box.querySelector('.dd').value = ''; paint(); }; });
       box.querySelector('.dd').oninput = function () { var v = parseInt(this.value, 10); r.d.days = v > 0 ? Math.min(365, v) : null; paint(); };
       box.querySelector('.rm').onclick = function () { ROWS.splice(ROWS.indexOf(r), 1); box.remove(); if (!ROWS.length) $('#qb-end').style.display = 'none'; };
