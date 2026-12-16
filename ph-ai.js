@@ -6,7 +6,7 @@
    Needs: SQL ph-ai-1.sql, Edge Function ph-assistant, secret SARVAM_API_KEY. Uses _supa and _clinicId from the page. */
 (function () {
   if (window.__phAI) return; window.__phAI = true;
-  var SUPN = null, LASTI = '';
+  var SUPN = null, LASTI = '', LASTLIST = null;   /* LASTLIST: dates of the last patient list shown, for "এদেরকে …" */
   /* conversation memory: last messages of this chat, kept in this browser for 3 hours of quiet; sent with each question
      so a follow-up ("ওর নম্বর 98…", "আরেকটা দাও") is understood. Long-term facts (GST number etc.) are kept on the server. */
   var HIST = [];
@@ -57,7 +57,7 @@
     var st = el('style', null, css); document.head.appendChild(st);
     var btn = el('button', { id: 'phai-btn', type: 'button', title: 'AuraScale AI' }, '✦ AI সহকারী'); document.body.appendChild(btn);
     var p = el('div', { id: 'phai', role: 'dialog', 'aria-label': 'AuraScale AI' });
-    p.innerHTML = '<div class="hd"><span>AuraScale AI <small id="phai-use"></small></span><span><button type="button" class="b" id="phai-new" title="নতুন কথা শুরু (আগের কথা ভুলে যাবে, মনে রাখা জিনিস থাকবে)" style="background:#fff;color:#52606d;border:1px solid #d9e2ec;padding:3px 8px;margin-right:6px;font-size:13px">＋ নতুন</button><button type="button" class="b" id="phai-side" title="প্যানেল অন্য পাশে সরান" style="background:#fff;color:#52606d;border:1px solid #d9e2ec;padding:3px 8px;margin-right:6px;font-size:13px">⇆</button><button type="button" class="b" id="phai-set" title="সেটিং" style="background:#e6fffa;color:#0f766e;border:1px solid #99e2d6;padding:3px 10px;margin-right:6px;font-size:13px">⚙ সেটিং</button><button type="button" class="b" id="phai-x" style="background:#fff;color:#52606d;padding:2px 8px">✕</button></span></div><div class="mt"><i id="phai-mt" style="width:0"></i></div>'
+    p.innerHTML = '<div class="hd"><span>AuraScale AI <span style="font-size:11px;color:#7b8794;font-weight:500">v22</span> <small id="phai-use"></small></span><span><button type="button" class="b" id="phai-new" title="নতুন কথা শুরু (আগের কথা ভুলে যাবে, মনে রাখা জিনিস থাকবে)" style="background:#fff;color:#52606d;border:1px solid #d9e2ec;padding:3px 8px;margin-right:6px;font-size:13px">＋ নতুন</button><button type="button" class="b" id="phai-side" title="প্যানেল অন্য পাশে সরান" style="background:#fff;color:#52606d;border:1px solid #d9e2ec;padding:3px 8px;margin-right:6px;font-size:13px">⇆</button><button type="button" class="b" id="phai-set" title="সেটিং" style="background:#e6fffa;color:#0f766e;border:1px solid #99e2d6;padding:3px 10px;margin-right:6px;font-size:13px">⚙ সেটিং</button><button type="button" class="b" id="phai-x" style="background:#fff;color:#52606d;padding:2px 8px">✕</button></span></div><div class="mt"><i id="phai-mt" style="width:0"></i></div>'
       + '<div class="bd" id="phai-bd"><div class="a">বাংলা বা ইংরেজিতে লিখুন, অথবা 🎤 চেপে বলুন, শেষ হলে ↑ চাপুন। স্টক, মেয়াদ, বিক্রি, রোগীর তালিকা (যেকোনো তারিখের), আজ স্টকে কী যোগ হলো, স্টাফের হাজিরা জানতে পারেন; অর্ডার, বিল, ডিসকাউন্ট আর রিফিলও বলতে পারেন। 📎 চেপে ডিস্ট্রিবিউটরের বিলের ছবি দিন, লিখুন "স্টকে যোগ করো"। কিছু পাঠানো বা বদলানোর আগে আপনাকে দেখিয়ে জিজ্ঞেস করবে।<div class="ex" id="phai-ex"></div></div></div>'
       + '<div class="ft" id="phai-ft"><div class="r1"><button type="button" class="b mic" id="phai-mic" title="বলুন">🎤</button><button type="button" class="b mic" id="phai-cam" title="ছবি বা PDF যোগ করুন">📎</button><textarea id="phai-in" rows="1" placeholder="যেমন: কোন ওষুধ কম আছে?" maxlength="500"></textarea><button type="button" class="b" id="phai-go">পাঠান</button></div>'
       + '<div class="vb"><button type="button" class="cb" id="phai-vx" title="বাতিল"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><canvas id="phai-wave" width="400" height="68"></canvas><span class="tm" id="phai-tm">0:00</span><button type="button" class="cb" id="phai-vp" title="থামান"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button><button type="button" class="cb send" id="phai-vs" title="পাঠান"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div>';
@@ -342,7 +342,7 @@
       if (!shown && d.transcript) w.insertAdjacentHTML('beforebegin', '<div class="q">🎤 ' + esc(d.transcript) + '</div>');
       if (PENDPH) { var pv2 = parsePhone(d.transcript || '') || (d.parsed && d.parsed.phone && /^[6-9]\d{9}$/.test(d.parsed.phone) ? d.parsed.phone : null); if (pv2 && gotPhone(pv2)) { w.remove(); if (d.voice) meterV(d.voice); return; } }
       if (PEND) { var d2 = parseDays(d.transcript || ''); if (d2 === null && d.intent === 'refill' && d.parsed && d.parsed.days && !d.parsed.customer && !d.parsed.phone) d2 = d.parsed.days; if (d2 !== null) { w.remove(); if (d.voice) meterV(d.voice); gotDays(d2); return; } PEND.card.insertAdjacentHTML('beforeend', '<div class="tiny">নতুন কমান্ড এসেছে, রিফিলের প্রশ্ন বাদ।</div>'); PEND = null; }
-      if (d.voice) meterV(d.voice); else meter(Number(d.used_paise), Number(d.cap_paise)); LASTI = d.intent || '';
+      if (d.voice) meterV(d.voice); else meter(Number(d.used_paise), Number(d.cap_paise)); LASTI = d.intent || ''; if (d.intent === 'patients') { if (d.list_range) LASTLIST = d.list_range; else { var mm = String(d.answer || '').match(/\((\d{4}-\d{2}-\d{2})(?:\s*[–-]\s*(\d{4}-\d{2}-\d{2}))?\)/); LASTLIST = mm ? { f: mm[1], t: mm[2] || mm[1], label: String(d.answer).split(':')[0] } : { f: null, t: null, label: 'এখন পর্যন্ত যাঁরা কিনেছেন' }; } }
       histAdd('u', shown || body.text || d.transcript || '');
       histAdd('a', d.parsed && ACT[d.intent] ? histSum(d.intent, d.parsed) : (d.answer || '') + (d.items && d.items.length ? ' ' + d.items.slice(0, 8).map(function (x) { return x.name + ': ' + x.detail; }).join('; ') : ''));
       if (d.parsed && ACT[d.intent]) { w.innerHTML = ''; try { d.parsed._said = d.transcript || ''; await ACT[d.intent](d.parsed, w); } catch (e) { w.innerHTML = '<div class="a er">' + esc('এটা করা গেল না: ' + (e && e.message || e)) + '</div>'; } return; }
@@ -979,21 +979,34 @@
     /* everyone who bought today / yesterday / this week: refill on one date, counted from today */
     refill_bulk: async function (p, box) {
       var ymd = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }), t0 = Date.parse(ymd + 'T00:00:00+05:30'), D = 864e5;
-      var R = { today: [t0, t0 + D, 'আজ'], yesterday: [t0 - D, t0, 'গতকাল'], last_7_days: [t0 - 6 * D, t0 + D, 'গত ৭ দিনে'], this_month: [Date.parse(ymd.slice(0, 8) + '01T00:00:00+05:30'), t0 + D, 'এই মাসে'] }[p.period] || [t0, t0 + D, 'আজ'];
+      var m0 = Date.parse(ymd.slice(0, 8) + '01T00:00:00+05:30'), pm = new Date(m0 - D).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(0, 8) + '01';
+      var R = { all: [Date.parse('2000-01-01T00:00:00+05:30'), t0 + D, 'এখন পর্যন্ত যাঁরা কিনেছেন'], today: [t0, t0 + D, 'আজ'], yesterday: [t0 - D, t0, 'গতকাল'], last_7_days: [t0 - 6 * D, t0 + D, 'গত ৭ দিনে'], this_month: [m0, t0 + D, 'এই মাসে'], last_month: [Date.parse(pm + 'T00:00:00+05:30'), m0, 'গত মাসে'] }[p.period] || [t0, t0 + D, 'আজ'];
+      var at1030 = /10[:.]30|১০[:.]৩০|সাড়ে\s*দশ|সকাল(ে)?\s*(১০|10)/i.test(String(p._said || ''));
+      var nowAsk = /এক্ষুনি|এখনই|এখুনি|এক্ষুণি|\bnow\b|immediately|right away/i.test(p._said || '');
       if (p.date_from && p.date_to) R = [Date.parse(p.date_from + 'T00:00:00+05:30'), Date.parse(p.date_to + 'T00:00:00+05:30') + D, p.range_label || (p.date_from + (p.date_to !== p.date_from ? ' – ' + p.date_to : ''))];
+      /* "এদেরকে / এই লিস্টের সবাইকে": the same people as the patient list just shown */
+      var said = String(p._said || '');
+      var ownWin = /আজ(?!\s*থেকে)|today|গতকাল|কাল\s*যার|yesterday|সপ্তাহ|week|এই মাস|গত মাস|month|তারিখ|জানু|ফেব্রু|মার্চ|এপ্রিল|মে\s|জুন|জুলাই|আগস্ট|সেপ্ট|অক্টো|নভে|ডিসে|\d{1,2}\s*(st|nd|rd|th)?\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(said.replace(/আজ থেকে|এখন থেকে/g, ''));
+      if (LASTLIST && !p.date_from && (p.use_last_list || !ownWin)) p.use_last_list = true;
+      if (p.use_last_list && LASTLIST && !p.date_from) R = LASTLIST.f ? [Date.parse(LASTLIST.f + 'T00:00:00+05:30'), Date.parse(LASTLIST.t + 'T00:00:00+05:30') + D, LASTLIST.label] : [Date.parse('2000-01-01T00:00:00+05:30'), t0 + D, LASTLIST.label || 'এখন পর্যন্ত যাঁরা কিনেছেন'];
+      if (p.send_now) nowAsk = true;
       var r = await _supa.from('ph_sales').select('id,bill_no,patient_name,patient_phone,wa_ok,refill_due,created_at').eq('clinic_id', _clinicId).eq('cancelled', false).eq('kind', 'walkin')
-        .not('patient_phone', 'is', null).gte('created_at', new Date(R[0]).toISOString()).lt('created_at', new Date(R[1]).toISOString()).order('created_at', { ascending: false }).limit(300);
+        .not('patient_phone', 'is', null).gte('created_at', new Date(R[0]).toISOString()).lt('created_at', new Date(R[1]).toISOString()).order('created_at', { ascending: false }).limit(3000);
       if (r.error) throw new Error(r.error.message);
       var seen = {}, L = (r.data || []).filter(function (s) { var k = String(s.patient_phone || '').slice(-10); if (!/^[6-9]\d{9}$/.test(k) || seen[k]) return false; seen[k] = 1; return true; });
-      if (!L.length) { box.innerHTML = '<div class="a">' + R[2] + ' মোবাইল নম্বর সহ কোনো বিল নেই।</div>'; return; }
+      if (!L.length) { box.innerHTML = '<div class="a">' + esc(R[2]) + ': মোবাইল নম্বর সহ কোনো বিল নেই।' + (p.period === 'today' && !p.date_from ? ' আগের দিনের বা সব রোগীর জন্য বলুন, যেমন "এখন পর্যন্ত যত রোগী এসেছে সবাইকে রিমাইন্ডার দাও"।' : '') + '</div>'; return; }
       function draw(days) {
         box.innerHTML = '';
+        if (days === 'now') return drawNow();
         if (!days) {
-          var c0 = el('div', { class: 'card' }, '<h4>' + R[2] + ' ' + L.length + ' জন কাস্টমার। কত দিন পরে রিফিল মেসেজ যাবে?</h4>'), row = el('div', { class: 'row' }); row.style.flexWrap = 'wrap';
-          RD.forEach(function (d) { var b = el('button', { type: 'button' }, d + ' দিন'); b.onclick = function () { draw(d); }; row.appendChild(b); });
-          c0.appendChild(row); box.appendChild(c0); return;
+          var c0 = el('div', { class: 'card' }, '<h4>' + esc(R[2]) + ': মোবাইল নম্বর সহ ' + L.length + ' জন। কবে রিমাইন্ডার মেসেজ যাবে?</h4>'), row = el('div', { class: 'row' }); row.style.flexWrap = 'wrap';
+          var bn0 = el('button', { type: 'button' }, '⚡ এখনই পাঠাও'); bn0.onclick = function () { draw('now'); }; row.appendChild(bn0);
+          [1].concat(RD).forEach(function (d) { var b = el('button', { type: 'button', class: 'no' }, d === 1 ? 'কাল সকালে' : d + ' দিন পরে'); b.onclick = function () { draw(d); }; row.appendChild(b); });
+          var own = el('span', { style: 'display:inline-flex;gap:6px;align-items:center' }, '<input type="number" min="1" max="365" placeholder="দিন" style="width:76px;padding:7px 8px;border:1px solid #cbd2d9;border-radius:9px;font:inherit"><button type="button" class="no">দিন পরে ✓</button>');
+          own.querySelector('button').onclick = function () { var v = Number(own.querySelector('input').value); if (v >= 1 && v <= 365) draw(Math.round(v)); };
+          row.appendChild(own); c0.appendChild(row); box.appendChild(c0); return;
         }
-        days = refSnap(days) === days ? days : Math.max(1, Math.min(365, Math.round(days)));
+        days = Math.max(1, Math.min(365, Math.round(days)));
         var due = new Date(t0 + days * D).toLocaleDateString('bn-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
         var ok = L.filter(function (s) { return s.wa_ok; }), no = L.filter(function (s) { return !s.wa_ok; }), had = 0;
         var body = '<div class="tiny">' + due + ' সকাল ১০:৩০-এ WhatsApp-এ রিফিল মেসেজ যাবে (আজ থেকে ' + days + ' দিন)। কাউকে বাদ দিতে টিক তুলে দিন।</div>'
@@ -1006,10 +1019,45 @@
           if (!ids.length) throw new Error('কাউকে টিক দেওয়া নেই।');
           var w = await _supa.rpc('ph_refill_bulk', { p_clinic: _clinicId, p_sale_ids: ids, p_days: days });
           if (w.error) throw new Error(/function|does not exist/.test(w.error.message) ? 'ডেটাবেসে ph-dose-1.sql চালানো হয়নি।' : w.error.message);
-          return (w.data && w.data.updated) + ' জনের রিফিল সেট হয়েছে। ' + due + ' সকাল ১০:৩০-এ নিজে থেকে মেসেজ যাবে।';
+          return ((w.data && w.data.updated != null) ? w.data.updated : ids.length) + ' জনের রিফিল সেট হয়েছে। ' + due + ' সকাল ১০:৩০-এ নিজে থেকে মেসেজ যাবে।';
         }, had > 0 || ok.length > 50);
       }
-      draw(Number(p.days) || 0);
+      function drawNow() {
+        var ok = L.filter(function (s) { return s.wa_ok; }), no = L.filter(function (s) { return !s.wa_ok; });
+        if (!ok.length) { box.innerHTML = '<div class="a">' + esc(R[2]) + ': যাঁদের নম্বর আছে, তাঁদের কেউ WhatsApp-এ রাজি হননি (বিলে "Send bill on WhatsApp" টিক ছিল না)। রাজি না হলে মেসেজ পাঠানো যায় না।</div>'; return; }
+        var body = '<div class="tiny">এখনই WhatsApp-এ রিফিল মেসেজ যাবে: নাম, দোকানের নাম আর শেষ বিলের ওষুধগুলোর নাম সহ। কাউকে বাদ দিতে টিক তুলে দিন।</div>'
+          + ok.map(function (s) { return '<label class="it" style="cursor:pointer"><span><input type="checkbox" class="rb" value="' + s.id + '" checked/> ' + esc(s.patient_name || 'কাস্টমার') + '</span><span>' + esc(String(s.patient_phone).slice(-10)) + '</span></label>'; }).join('')
+          + (no.length ? '<div class="tiny" style="margin-top:6px">WhatsApp-এ রাজি নন, তাই বাদ (' + no.length + ' জন): ' + esc(no.slice(0, 30).map(function (s) { return s.patient_name || String(s.patient_phone).slice(-10); }).join(', ')) + (no.length > 30 ? ' …' : '') + '</div>' : '');
+        box.innerHTML = '';
+        confirmCard(box, '⚡ এখনই পাঠাব: ' + ok.length + ' জন', body, '✓ এখনই পাঠাও', async function () {
+          var ids = [].map.call(box.querySelectorAll('.rb:checked'), function (c) { return c.value; });
+          if (!ids.length) throw new Error('কাউকে টিক দেওয়া নেই।');
+          var key = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+          var r2 = await _supa.functions.invoke('ph-assistant', { body: { action: 'refill_now', clinic_id: _clinicId, sale_ids: ids.slice(0, 300), key: key, days_left: 3 } });
+          var d2 = r2.data; if (r2.error) { try { d2 = await r2.error.context.json(); } catch (e) { d2 = null; } }
+          if (!d2 || !d2.ok) throw new Error({ webhook_not_set: 'সার্ভারে WhatsApp পাঠানোর ঠিকানা (Make webhook) বসানো নেই।', already_done: 'এটা আগেই পাঠানো হয়েছে।' }[d2 && d2.reason] || 'পাঠানো গেল না, আবার চেষ্টা করুন।');
+          return d2.sent + ' জনকে এখনই রিফিল মেসেজ পাঠানো হলো।' + (d2.eligible > d2.sent ? ' ' + (d2.eligible - d2.sent) + ' জনের কাছে যায়নি, পরে আবার চেষ্টা করুন।' : '');
+        }, true);
+      }
+      /* the next 10:30 am: today if it is before 10:30 now, else tomorrow */
+      function draw1030() {
+        var nowIST = new Date(Date.now() + 5.5 * 3600e3), before = nowIST.getUTCHours() * 60 + nowIST.getUTCMinutes() < 10 * 60 + 20;
+        if (!before) return draw(1);
+        var ok = L.filter(function (s) { return s.wa_ok; });
+        if (!ok.length) return draw(1);
+        var body = '<div class="tiny">আজ সকাল ১০:৩০-এ WhatsApp-এ রিফিল মেসেজ যাবে। কাউকে বাদ দিতে টিক তুলে দিন।</div>'
+          + ok.map(function (s) { return '<label class="it" style="cursor:pointer"><span><input type="checkbox" class="rb" value="' + s.id + '" checked/> ' + esc(s.patient_name || 'কাস্টমার') + '</span><span>' + esc(String(s.patient_phone).slice(-10)) + '</span></label>'; }).join('');
+        box.innerHTML = '';
+        confirmCard(box, esc(R[2]) + ': আজ সকাল ১০:৩০-এ ' + ok.length + ' জন', body, '✓ আজ ১০:৩০-এ পাঠাও', async function () {
+          var ids = [].map.call(box.querySelectorAll('.rb:checked'), function (c) { return c.value; });
+          if (!ids.length) throw new Error('কাউকে টিক দেওয়া নেই।');
+          var w = await _supa.rpc('ph_refill_due_on', { p_clinic: _clinicId, p_sale_ids: ids, p_due: ymd });
+          if (w.error) throw new Error(/function|does not exist|schema cache/.test(w.error.message) ? 'ডেটাবেসে ph-refill-2.sql চালানো হয়নি।' : w.error.message);
+          return ((w.data && w.data.updated != null) ? w.data.updated : ids.length) + ' জনের মেসেজ আজ সকাল ১০:৩০-এ যাবে।';
+        }, true);
+      }
+      /* when: "now" said > "10:30" said > days said > the shop's own setting (⚙ সেটিং, e.g. 30 days) > ask */
+      if (nowAsk) draw('now'); else if (at1030 && !Number(p.days)) draw1030(); else draw(Number(p.days) || refDef() || 0);
     },
     attendance_mark: async function (p, box) {
       var W = { present: 'উপস্থিত', absent: 'অনুপস্থিত', half: 'অর্ধেক দিন', leave: 'ছুটি' };
