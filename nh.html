@@ -2779,6 +2779,8 @@ function _auraLoadFailedScreen(msg){
 }
 /* ── INIT ── */
 /* AURASCALE_NH_BUILD: init-watchdog-v3-noconcurrency */
+/* wait for the new screens (nh-ui.js) to load, so the old screens never flash on refresh */
+function _auiWait(){ return new Promise(function(res){ if(window.AuraUI) return res(); var n=0, iv=setInterval(function(){ if(window.AuraUI||++n>80){ clearInterval(iv); res(); } },100); }); }
 async function _initApp(){
   /* This function is triggered from multiple places (explicit call after
      login/invite-redeem, AND automatically by Supabase's own session
@@ -2939,6 +2941,7 @@ async function _initApp(){
     if(_myRole==='owner'&&cl.data.business_type==='lab'){ goTo('lab.html',true); return; }
     if(_myRole==='owner'&&cl.data.business_type==='wholesale_pharmacy'){ goTo('wholesale.html',true); return; }
     /* role and facility are now known: this IS the owner portal, show it */
+    await _auiWait();
     showOwnerPortal();
     if(auraIsLocked(cl.data.subscription_status, cl.data.subscription_expires_at)){
       /* locked: the new design opens on the Subscription page only */
@@ -5385,8 +5388,8 @@ async function auraPatientQuery(cols, limit, rawQ) {
 </script>
 <!-- FINAL BILL PDF (generate, store privately, download): one shared engine for reception and owner -->
 <script src="aura-nh-bill.js?v=2"></script>
-<script src="abha.js?v=6"></script>
-<script src="nh-ui.js?v=6"></script>
+<script src="abha.js?v=7"></script>
+<script src="nh-ui.js?v=8"></script>
 <script src="aura-scheme.js?v=2"></script>
 
 
