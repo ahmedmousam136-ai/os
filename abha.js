@@ -130,7 +130,8 @@
     '.abx-list{display:grid;gap:6px;max-height:300px;overflow:auto}.abx-pt{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--border);border-radius:8px;padding:9px 11px;cursor:pointer;background:var(--surface);text-align:left;color:var(--text-primary)}' +
     '.abx-pt small{display:block;color:var(--text-tertiary);font-size:11.5px}' +
     '.abx-consent{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.55;color:var(--text-secondary);background:var(--bg);border-radius:8px;padding:10px 12px}' +
-    '.abx-consent input{width:20px;height:20px;flex-shrink:0;margin-top:2px}' +
+    '.abx-consent{cursor:pointer;border:2px solid var(--green,#12976A)}' +
+    '#mod-abha .abx-consent input[type=checkbox]{-webkit-appearance:checkbox!important;appearance:auto!important;display:inline-block!important;opacity:1!important;visibility:visible!important;position:static!important;width:22px!important;height:22px!important;min-width:22px!important;min-height:0!important;padding:0!important;margin:2px 0 0!important;flex:none;accent-color:#12976A;cursor:pointer}' +
     '.abx-img{max-width:100%;border-radius:8px;border:1px solid var(--border)}' +
     '@media(max-width:520px){.abx-two{grid-template-columns:minmax(0,1fr)}}' +
     /* sidebar button: owner and receptionist (doctors and others do not register patients) */
