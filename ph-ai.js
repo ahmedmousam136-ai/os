@@ -41,17 +41,25 @@
     + '#phai-ac{display:none;border:1px solid #d9e2ec;border-radius:12px;max-height:46vh;overflow:auto;background:#fff;box-shadow:0 -6px 18px rgba(0,0,0,.06)}#phai-ac .gh{font-size:11px;color:#52606d;padding:6px 10px 2px;font-weight:700;letter-spacing:.02em}#phai-ac .tip{font-size:11px;color:#7b8794;padding:4px 10px 6px}'
     + '#phai .qb .go{width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px;background:#0f766e;color:#fff;font:700 15px system-ui;cursor:pointer}#phai .qb .go:disabled{background:#9fb3c8;cursor:not-allowed}'
     + '#phai textarea{flex:1;min-width:0;border:1px solid #cbd2d9;border-radius:10px;padding:9px 10px;font:inherit;line-height:1.4;resize:none;height:52px;max-height:180px;overflow-y:auto;font-size:15px}'
-    + '#phai .ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#phai .ex button{border:1px solid #cbd2d9;background:#fff;border-radius:14px;padding:4px 10px;font:12px system-ui;cursor:pointer}#phai .er{color:#c81e1e}#phai .mt{height:4px;background:#eef2f6}#phai .mt i{display:block;height:4px;background:#0f766e}';
+    + '#phai .ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#phai .ex button{border:1px solid #cbd2d9;background:#fff;border-radius:14px;padding:4px 10px;font:12px system-ui;cursor:pointer}#phai .er{color:#c81e1e}#phai .mt{height:4px;background:#eef2f6}#phai .mt i{display:block;height:4px;background:#0f766e}'
+    /* v20: the assistant takes 85% of the screen on a computer (centred), full screen on a phone */
+    + '@media(min-width:900px){#phai,body.phai-r #phai{left:7.5vw;right:7.5vw;top:7.5vh;bottom:7.5vh;width:auto;height:auto;max-height:none}}'
+    + '#phai{font-size:16px}#phai .bd{padding:16px 20px}#phai textarea{font-size:16px}#phai .it{font-size:14px;padding:5px 0}'
+    + '#phai-att{display:none;gap:8px;flex-wrap:wrap;align-items:center;padding:2px 0}#phai-att.on{display:flex}#phai-att .th{position:relative;width:64px;height:64px;border-radius:10px;border:1px solid #d9e2ec;overflow:hidden;background:#f0f4f8;display:flex;align-items:center;justify-content:center;font-size:12px;color:#52606d}'
+    + '#phai-att .th img{width:100%;height:100%;object-fit:cover}#phai-att .th button{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:11px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:22px;padding:0;cursor:pointer}#phai-att .tip{font-size:12px;color:#52606d;flex:1;min-width:160px}'
+    + '#phai-am{display:none;flex-direction:column;gap:2px;border:1px solid #d9e2ec;border-radius:12px;background:#fff;box-shadow:0 -6px 18px rgba(0,0,0,.08);padding:6px;max-width:360px}#phai-am.on{display:flex}#phai-am button{display:flex;gap:10px;align-items:center;text-align:left;border:0;background:#fff;border-radius:8px;padding:10px 12px;font:15px system-ui;cursor:pointer;color:#1f2933}#phai-am button:hover{background:#e6fffa}#phai-am small{display:block;color:#52606d;font-size:12px}'
+    + '#phai .q .qi{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}#phai .q .qi img{width:54px;height:54px;object-fit:cover;border-radius:8px}'
+    + '#phai .lx{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}#phai .lx button{border:1px solid #cbd2d9;background:#fff;border-radius:10px;padding:6px 12px;font:600 13px system-ui;cursor:pointer;color:#1f2933}';
   function el(t, a, h) { var e = document.createElement(t); if (a) for (var k in a) e.setAttribute(k, a[k]); if (h != null) e.innerHTML = h; return e; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  var EX = ['কোন ওষুধ কম আছে?', 'আজকের বিক্রি কত?', 'ডিস্ট্রিবিউটরের লিস্ট দাও', 'কম স্টকের অর্ডার বানাও', 'আজ যারা ওষুধ নিয়েছে সবাইকে ৩০ দিন পরে রিফিল দাও', 'কী কী মনে রেখেছ?'];
+  var EX = ['কোন ওষুধ কম আছে?', 'আজকের বিক্রি কত?', 'মোট কতজন রোগী? লিস্ট দাও', 'আজ কতজন রোগী এসেছে?', 'আজ স্টকে কী কী ওষুধ যোগ হলো?', 'আজ কোন স্টাফ আসেনি?', 'ডিস্ট্রিবিউটরের লিস্ট দাও', 'কম স্টকের অর্ডার বানাও', 'আজ যারা ওষুধ নিয়েছে সবাইকে ৩০ দিন পরে রিফিল দাও', 'কী কী মনে রেখেছ?'];
   function build() {
     var st = el('style', null, css); document.head.appendChild(st);
     var btn = el('button', { id: 'phai-btn', type: 'button', title: 'AuraScale AI' }, '✦ AI সহকারী'); document.body.appendChild(btn);
     var p = el('div', { id: 'phai', role: 'dialog', 'aria-label': 'AuraScale AI' });
     p.innerHTML = '<div class="hd"><span>AuraScale AI <small id="phai-use"></small></span><span><button type="button" class="b" id="phai-new" title="নতুন কথা শুরু (আগের কথা ভুলে যাবে, মনে রাখা জিনিস থাকবে)" style="background:#fff;color:#52606d;border:1px solid #d9e2ec;padding:3px 8px;margin-right:6px;font-size:13px">＋ নতুন</button><button type="button" class="b" id="phai-side" title="প্যানেল অন্য পাশে সরান" style="background:#fff;color:#52606d;border:1px solid #d9e2ec;padding:3px 8px;margin-right:6px;font-size:13px">⇆</button><button type="button" class="b" id="phai-set" title="সেটিং" style="background:#e6fffa;color:#0f766e;border:1px solid #99e2d6;padding:3px 10px;margin-right:6px;font-size:13px">⚙ সেটিং</button><button type="button" class="b" id="phai-x" style="background:#fff;color:#52606d;padding:2px 8px">✕</button></span></div><div class="mt"><i id="phai-mt" style="width:0"></i></div>'
-      + '<div class="bd" id="phai-bd"><div class="a">বাংলা বা ইংরেজিতে লিখুন, অথবা 🎤 চেপে বলুন, শেষ হলে ↑ চাপুন। স্টক, মেয়াদ, বিক্রি জানতে পারেন; অর্ডার, বিল, ডিসকাউন্ট আর রিফিলও বলতে পারেন। কিছু পাঠানো বা বদলানোর আগে আপনাকে দেখিয়ে জিজ্ঞেস করবে।<div class="ex" id="phai-ex"></div></div></div>'
-      + '<div class="ft" id="phai-ft"><div class="r1"><button type="button" class="b mic" id="phai-mic" title="বলুন">🎤</button><button type="button" class="b mic" id="phai-cam" title="প্রেসক্রিপশনের ছবি">📷</button><textarea id="phai-in" rows="1" placeholder="যেমন: কোন ওষুধ কম আছে?" maxlength="500"></textarea><button type="button" class="b" id="phai-go">পাঠান</button></div>'
+      + '<div class="bd" id="phai-bd"><div class="a">বাংলা বা ইংরেজিতে লিখুন, অথবা 🎤 চেপে বলুন, শেষ হলে ↑ চাপুন। স্টক, মেয়াদ, বিক্রি, রোগীর তালিকা (যেকোনো তারিখের), আজ স্টকে কী যোগ হলো, স্টাফের হাজিরা জানতে পারেন; অর্ডার, বিল, ডিসকাউন্ট আর রিফিলও বলতে পারেন। 📎 চেপে ডিস্ট্রিবিউটরের বিলের ছবি দিন, লিখুন "স্টকে যোগ করো"। কিছু পাঠানো বা বদলানোর আগে আপনাকে দেখিয়ে জিজ্ঞেস করবে।<div class="ex" id="phai-ex"></div></div></div>'
+      + '<div class="ft" id="phai-ft"><div class="r1"><button type="button" class="b mic" id="phai-mic" title="বলুন">🎤</button><button type="button" class="b mic" id="phai-cam" title="ছবি বা PDF যোগ করুন">📎</button><textarea id="phai-in" rows="1" placeholder="যেমন: কোন ওষুধ কম আছে?" maxlength="500"></textarea><button type="button" class="b" id="phai-go">পাঠান</button></div>'
       + '<div class="vb"><button type="button" class="cb" id="phai-vx" title="বাতিল"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><canvas id="phai-wave" width="400" height="68"></canvas><span class="tm" id="phai-tm">0:00</span><button type="button" class="cb" id="phai-vp" title="থামান"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button><button type="button" class="cb send" id="phai-vs" title="পাঠান"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div>';
     document.body.appendChild(p);
     p.querySelector('#phai-new').onclick = function () { histClear(); add('<div class="a" style="color:#52606d">নতুন কথা শুরু। আগের কথোপকথন মুছে গেল; যা মনে রাখতে বলেছিলেন (যেমন GST নম্বর) সেগুলো থাকবে।</div>'); };
@@ -63,7 +71,10 @@
     p.querySelector('#phai-in').addEventListener('input', acSoon);
     p.querySelector('#phai-in').addEventListener('input', grow);
     p.querySelector('#phai-mic').onclick = startRec;
-    p.querySelector('#phai-cam').onclick = rxTake;
+    p.querySelector('#phai-cam').onclick = attMenu;
+    p.querySelector('#phai-in').addEventListener('paste', function (e) { var fs = [].filter.call((e.clipboardData && e.clipboardData.files) || [], function (f) { return /^image\/|pdf$/.test(f.type); }); if (fs.length) { e.preventDefault(); attAdd(fs); } });
+    p.addEventListener('dragover', function (e) { e.preventDefault(); });
+    p.addEventListener('drop', function (e) { var fs = [].filter.call((e.dataTransfer && e.dataTransfer.files) || [], function (f) { return /^image\/|pdf$/.test(f.type) || /\.pdf$/i.test(f.name); }); if (fs.length) { e.preventDefault(); attAdd(fs); } });
     document.addEventListener('phrx', rxChip);
     p.querySelector('#phai-vx').onclick = function () { voiceEnd(false); };
     p.querySelector('#phai-vp').onclick = voicePause;
@@ -125,7 +136,108 @@
     list.forEach(function (t) { var b = el('button', { type: 'button', title: t }, esc(t.length > 40 ? t.slice(0, 38) + '…' : t)); b.onclick = function () { ask({ text: t }, t); }; row.appendChild(b); });
     ex.parentNode.insertBefore(box, ex.nextSibling);
   }
-  function send() { acHide(); var i = document.getElementById('phai-in'), t = i.value.trim(); if (!t) return; i.value = ''; grow(); ask({ text: t }, t); }
+  function send() { acHide(); var i = document.getElementById('phai-in'), t = i.value.trim(); if (ATT.length) { i.value = ''; grow(); attSend(t); return; } if (!t) return; i.value = ''; grow(); ask({ text: t }, t); }
+  /* ---------- v20: 📎 photos / PDF in the chat, like any chat app: take a photo, or choose from photos / files.
+     A distributor's bill is read by the same bill reader as Add stock, shown here, and opens the same check screen
+     ("Add checked lines to stock"), so nothing goes into stock without one look and one tap. ---------- */
+  var ATT = [];
+  function attMenu() {
+    var m = document.getElementById('phai-am');
+    if (!m) {
+      m = el('div', { id: 'phai-am' });
+      m.innerHTML = '<button type="button" data-k="cam"><span style="font-size:20px">📷</span><span>ছবি তুলুন<small>ক্যামেরা খুলবে</small></span></button>'
+        + '<button type="button" data-k="pick"><span style="font-size:20px">🖼️</span><span>ছবি বা ফাইল থেকে বাছুন<small>গ্যালারি, একসঙ্গে কয়েকটা ছবি বা PDF</small></span></button>'
+        + '<button type="button" data-k="rx"><span style="font-size:20px">🧾</span><span>প্রেসক্রিপশনের ছবি<small>পরের বিলের PDF-এর প্রথম পাতায় যাবে</small></span></button>';
+      var ft = document.getElementById('phai-ft'); ft.insertBefore(m, ft.firstChild);
+      [].forEach.call(m.querySelectorAll('button'), function (b) { b.onclick = function () {
+        m.classList.remove('on'); var k = b.getAttribute('data-k');
+        if (k === 'rx') return rxTake();
+        var f = document.createElement('input'); f.type = 'file';
+        if (k === 'cam') { f.accept = 'image/*'; f.setAttribute('capture', 'environment'); } else { f.accept = 'image/*,application/pdf,.pdf'; f.multiple = true; }
+        f.onchange = function () { if (f.files && f.files.length) attAdd([].slice.call(f.files)); };
+        f.click();
+      }; });
+    }
+    m.classList.toggle('on');
+  }
+  function attAdd(files) {
+    var max = (window.AuraPages && AuraPages.MAX) || 10;
+    files.forEach(function (f) { if (ATT.length < max) ATT.push(f); });
+    attPaint(); var t = inp(); if (t) t.focus();
+  }
+  function attPaint() {
+    var a = document.getElementById('phai-att');
+    if (!a) { a = el('div', { id: 'phai-att' }); var ft = document.getElementById('phai-ft'); ft.insertBefore(a, ft.querySelector('.r1')); }
+    a.classList.toggle('on', ATT.length > 0);
+    a.innerHTML = ATT.map(function (f, i) { var isImg = /^image\//.test(f.type); return '<div class="th">' + (isImg ? '<img alt="" src="' + URL.createObjectURL(f) + '">' : 'PDF') + '<button type="button" data-i="' + i + '" aria-label="সরান">✕</button></div>'; }).join('')
+      + (ATT.length ? '<div class="tip">লিখুন কী করবেন, যেমন "স্টকে যোগ করো", তারপর ↑ চাপুন।</div>' : '');
+    [].forEach.call(a.querySelectorAll('.th button'), function (b) { b.onclick = function () { ATT.splice(+b.getAttribute('data-i'), 1); attPaint(); }; });
+  }
+  function attSend(text) {
+    var files = ATT.slice(); ATT = []; attPaint();
+    var th = files.map(function (f) { return /^image\//.test(f.type) ? '<img alt="" src="' + URL.createObjectURL(f) + '">' : '<span class="tiny">📄 ' + esc(f.name) + '</span>'; }).join('');
+    add('<div class="q"><div class="qi">' + th + '</div>' + esc(text || '') + '</div>');
+    histAdd('u', (text || '') + ' [' + files.length + 'টা ছবি/ফাইল]');
+    var box = add('<div class="a"></div>');
+    var isRx = /প্রেসক্রিপশন|prescription|\brx\b|ডাক্তারের/i.test(text || '');
+    var isBill = /স্টক|stock|যোগ|add|ঢোকা|তোল|বিল|bill|মাল|purchase|ডিস্ট্রি|distrib|এজেন্সি|agency|invoice|পারচেজ/i.test(text || '');
+    if (isRx && !isBill) return rxFrom(files, box);
+    if (isBill) return billScan(files, box);
+    box.innerHTML = '<div class="card"><h4>ছবিটা দিয়ে কী করব?</h4><div class="row"><button type="button" data-k="b">📦 স্টকে যোগ (ডিস্ট্রিবিউটরের বিল)</button><button type="button" class="no" data-k="r">🧾 প্রেসক্রিপশন (বিলের সঙ্গে রাখুন)</button></div></div>';
+    [].forEach.call(box.querySelectorAll('button'), function (b) { b.onclick = function () { b.parentNode.innerHTML = ''; if (b.getAttribute('data-k') === 'b') billScan(files, box); else rxFrom(files, box); }; });
+  }
+  async function rxFrom(files, box) {
+    var f = files.filter(function (x) { return /^image\//.test(x.type); })[0];
+    if (!f || !window.PHRX) { box.innerHTML = '<div class="a er">প্রেসক্রিপশনের জন্য একটা ছবি লাগবে।</div>'; return; }
+    try { PHRX.set(await PHRX.shrink(f)); box.innerHTML = '<div class="a">প্রেসক্রিপশনের ছবি রাখা হলো। পরের বিলের PDF-এর প্রথম পাতায় যাবে।</div>'; } catch (e) { box.innerHTML = '<div class="a er">ছবিটা খোলা গেল না, আবার দিন।</div>'; }
+  }
+  async function billScan(files, box) {
+    if (!window.AuraPages || typeof window.scanReview !== 'function') { box.innerHTML = '<div class="a er">বিল পড়ার অংশ লোড হয়নি। Ctrl+Shift+R দিন।</div>'; return; }
+    S.busy = true;
+    try {
+      box.innerHTML = '<div class="a">ছবি তৈরি করছি…</div>';
+      var tp = await AuraPages.toPages(files, AuraPages.MAX || 10), pages = tp.pages || [];
+      if (!pages.length) { box.innerHTML = '<div class="a er">' + esc((tp.notes || []).join(' ') || 'কোনো ছবি বা PDF পাতা পাওয়া গেল না।') + '</div>'; return; }
+      var st = pages.map(function () { return '…'; });
+      var paint = function () { box.innerHTML = '<div class="a">বিল পড়ছি (২০–৪০ সেকেন্ড লাগে)… ' + st.map(function (x, i) { return 'পাতা ' + (i + 1) + ': ' + x; }).join(' · ') + '</div>'; };
+      paint();
+      var d = await AuraPages.readBill(pages, null, function (i, s2, info) { st[i] = s2 === 'ok' ? '✓ ' + info + ' লাইন' : s2 === 'bad' ? '⚠' : '…'; paint(); });
+      if (!d || !d.ok) { box.innerHTML = '<div class="a er">' + esc((d && d.message) || 'বিলটা পড়া গেল না। সোজা করে, আলোয়, কাছ থেকে ছবি তুলুন।') + '</div>'; return; }
+      if (!d.lines || !d.lines.length) { box.innerHTML = '<div class="a er">এই ছবিতে কোনো ওষুধের লাইন পাওয়া গেল না।</div>'; return; }
+      if (d.name_list_only) { box.innerHTML = '<div class="a er">এটা স্টকের বিল মনে হচ্ছে না: বেশিরভাগ লাইনে ব্যাচ, মেয়াদ, MRP নেই। ডিস্ট্রিবিউটরের ছাপা বিলের ছবি দিন।</div>'; return; }
+      var tot = d.bill_total != null ? money(Number(d.bill_total)) : '';
+      var rows = d.lines.slice(0, 15).map(function (l) { return '<div class="it"><span>' + esc(l.name || '') + '</span><span>' + esc([l.batch, l.expiry, l.qty != null ? '× ' + l.qty : ''].filter(Boolean).join(' · ')) + '</span></div>'; }).join('');
+      box.innerHTML = '<div class="card"><h4>📦 ' + esc(d.supplier || 'ডিস্ট্রিবিউটর') + (d.invoice_no ? ' · বিল ' + esc(d.invoice_no) : '') + (d.invoice_date ? ' · ' + esc(d.invoice_date) : '') + '</h4>'
+        + '<div>' + d.lines.length + 'টা লাইন পড়া হয়েছে' + (tot ? ' · বিলের মোট ' + tot : '') + (d.page_errors && d.page_errors.length ? ' · <span class="er">' + d.page_errors.length + 'টা পাতা পড়া যায়নি</span>' : '') + '</div>'
+        + '<div style="margin-top:6px">' + rows + (d.lines.length > 15 ? '<div class="tiny">আরও ' + (d.lines.length - 15) + 'টা লাইন…</div>' : '') + '</div>'
+        + '<div class="tiny" style="margin-top:6px">পরের পাতায় সব লাইন মিলিয়ে নিন (নাম, ব্যাচ, মেয়াদ, MRP, পরিমাণ), তারপর নিচে "Add checked lines to stock" চাপুন। তখনই স্টকে যোগ হবে।</div>'
+        + '<div class="row"><button type="button" data-k="go">✓ মিলিয়ে স্টকে যোগ করুন</button></div></div>';
+      box.querySelector('[data-k="go"]').onclick = function () {
+        try { window.PH_PAGES = pages; } catch (e) {}
+        S.open = false; var pp = document.getElementById('phai'); if (pp) pp.classList.remove('on'); lockPage();
+        window.scanReview(d);
+      };
+      histAdd('a', 'বিলের ছবি পড়া হয়েছে: ' + (d.supplier || '') + ', ' + d.lines.length + ' লাইন। স্টকে যোগের আগে মিলিয়ে দেখার স্ক্রিন খোলা হচ্ছে।');
+    } catch (e) { box.innerHTML = '<div class="a er">' + esc('বিল পড়া গেল না: ' + (e && e.message || e)) + '</div>'; }
+    finally { S.busy = false; bd().scrollTop = 1e9; }
+  }
+  /* list answers: print (Save as PDF) or Excel (CSV) */
+  function listTools(box, title, items) {
+    if (!items || items.length < 3) return;
+    var lx = el('div', { class: 'lx' }, '<button type="button" data-k="p">🖨 প্রিন্ট / PDF</button><button type="button" data-k="c">⬇ Excel (CSV)</button>');
+    lx.querySelector('[data-k="p"]').onclick = function () {
+      var w = window.open('', '_blank'); if (!w) return;
+      w.document.write('<!doctype html><meta charset="utf-8"><title>' + esc(title) + '</title><style>body{font:14px system-ui,sans-serif;margin:24px}h3{margin:0 0 12px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px 8px;text-align:left}</style><h3>' + esc(title) + '</h3><table><tr><th>#</th><th>নাম</th><th>বিবরণ</th></tr>'
+        + items.map(function (x, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.name) + '</td><td>' + esc(x.detail) + '</td></tr>'; }).join('') + '</table>');
+      w.document.close(); setTimeout(function () { w.print(); }, 300);
+    };
+    lx.querySelector('[data-k="c"]').onclick = function () {
+      var q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+      var csv = '\ufeff' + [q('#'), q('নাম'), q('বিবরণ')].join(',') + '\n' + items.map(function (x, i) { return [i + 1, q(x.name), q(x.detail)].join(','); }).join('\n');
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'aurascale-list.csv'; document.body.appendChild(a); a.click(); a.remove();
+    };
+    box.appendChild(lx);
+  }
   /* ---------- suggestions while typing in the chat box: "if" → Iftikar Ahmed · 9123308625, "amo" → Amoxicillin …
      A customer or medicine picked here opens / fills the typed bill card (dose, days, before/after, discount, refill as buttons). */
   var AC = { L: [], hi: -1, t: null, n: 0, cut: 0 };
@@ -140,23 +252,28 @@
       var q = words.length > 1 && medFind(two).length ? two : last;
       medFind(q).slice(0, 6).forEach(function (m) { items.push({ k: 'm', m: m, q: q, cut: q === two ? 2 : 1 }); });
     }
-    var cq = null, byPh = /^\d{3,10}$/.test(last);
-    if (byPh) cq = last; else if (/^[a-z]{2,}$/i.test(last)) cq = (words.length > 1 && /^[a-z]{2,}$/i.test(words[words.length - 2])) ? two : last;
-    if (cq) {
+    /* v20: a name typed in the middle of a sentence ("bill jam…") is found too: first the last two words, then the last word alone;
+       customers without a mobile number and names typed in Bengali letters are found as well */
+    var NW = /^[a-z\u0980-\u09ff]{2,}$/i, cq = null, byPh = /^\d{3,10}$/.test(last), tries = [];
+    if (byPh) tries = [last]; else if (NW.test(last)) { if (words.length > 1 && NW.test(words[words.length - 2])) tries.push(two); tries.push(last); }
+    for (var ti = 0; ti < tries.length; ti++) {
+      cq = tries[ti]; var got = 0;
       try {
         var first = byPh ? cq : cq.split(' ')[0];
-        var r = _supa.from('ph_sales').select('patient_name,patient_phone,created_at').eq('clinic_id', _clinicId).eq('cancelled', false).not('patient_phone', 'is', null);
+        var r = _supa.from('ph_sales').select('patient_name,patient_phone,created_at').eq('clinic_id', _clinicId).eq('cancelled', false);
         r = byPh ? r.like('patient_phone', '%' + first + '%') : r.ilike('patient_name', '%' + first.replace(/[%_]/g, '') + '%');
-        var d = await r.order('created_at', { ascending: false }).limit(60);
+        var d = await r.order('created_at', { ascending: false }).limit(120);
         if (my !== AC.n) return;
         var seen = {}, toks = byPh ? [] : cq.toLowerCase().split(' ');
         ((d && d.data) || []).forEach(function (x) {
-          var ph = String(x.patient_phone || '').replace(/\D/g, '').slice(-10), nm = String(x.patient_name || '').toLowerCase();
-          if (!/^[6-9]\d{9}$/.test(ph) || seen[ph]) return;
+          var ph = String(x.patient_phone || '').replace(/\D/g, '').slice(-10), nm = String(x.patient_name || '').toLowerCase().trim();
+          var okPh = /^[6-9]\d{9}$/.test(ph), key = okPh ? ph : 'n:' + nm;
+          if ((!okPh && (byPh || !nm)) || seen[key]) return;
           if (!byPh && !toks.every(function (t) { return nm.split(/\s+/).some(function (w) { return w.indexOf(t) === 0; }); })) return;
-          seen[ph] = 1; items.push({ k: 'c', n: x.patient_name, p: ph, at: x.created_at, q: cq, cut: byPh ? 1 : cq.split(' ').length });
+          seen[key] = 1; got++; items.push({ k: 'c', n: x.patient_name, p: okPh ? ph : '', at: x.created_at, q: cq, cut: byPh ? 1 : cq.split(' ').length });
         });
       } catch (e) {}
+      if (got) break;
     }
     if (my !== AC.n) return;
     /* new customer: a full 10-digit mobile that this shop has never billed -> offer to start the bill with it */
@@ -169,7 +286,7 @@
     AC.L = cs.concat(ms); AC.hi = AC.L.length ? 0 : -1;
     var e = acEl(); if (!AC.L.length) return acHide();
     var h = '';
-    if (cs.length) h += '<div class="gh">কাস্টমার</div>' + cs.map(function (i, k) { if (i.fresh) return '<div class="sg" data-i="' + k + '"><div class="ph">➕</div><div class="t"><b>নতুন কাস্টমার' + (i.n ? ': ' + esc(i.n) : '') + '</b><small>' + esc(i.p) + ' · এই নম্বরে আগে বিল হয়নি, বিল শুরু করুন</small></div></div>'; return '<div class="sg" data-i="' + k + '"><div class="ph">👤</div><div class="t"><b>' + (byPh ? esc(i.n) : hl(i.n, i.q.split(' ')[0])) + '</b><small>' + (byPh ? hl(i.p, i.q) : esc(i.p)) + ' · শেষ বিল ' + new Date(i.at).toLocaleDateString('bn-IN', { day: 'numeric', month: 'short' }) + '</small></div></div>'; }).join('');
+    if (cs.length) h += '<div class="gh">কাস্টমার</div>' + cs.map(function (i, k) { if (i.fresh) return '<div class="sg" data-i="' + k + '"><div class="ph">➕</div><div class="t"><b>নতুন কাস্টমার' + (i.n ? ': ' + esc(i.n) : '') + '</b><small>' + esc(i.p) + ' · এই নম্বরে আগে বিল হয়নি, বিল শুরু করুন</small></div></div>'; return '<div class="sg" data-i="' + k + '"><div class="ph">👤</div><div class="t"><b>' + (byPh ? esc(i.n) : hl(i.n, i.q.split(' ')[0])) + '</b><small>' + (!i.p ? 'নম্বর নেই' : (byPh ? hl(i.p, i.q) : esc(i.p))) + ' · শেষ বিল ' + new Date(i.at).toLocaleDateString('bn-IN', { day: 'numeric', month: 'short' }) + '</small></div></div>'; }).join('');
     if (ms.length) h += '<div class="gh">ওষুধ</div>' + ms.map(function (i, k) { var m = i.m, st = Number(m.stock || 0); return '<div class="sg" data-i="' + (cs.length + k) + '"><div class="ph">' + medPic(m) + '</div><div class="t"><b>' + hl(m.name, i.q) + '</b><small>' + (m.composition ? esc(m.composition) + ' · ' : '') + 'স্টক ' + (st > 0 ? esc(human(m, st)) : '<span style="color:#c81e1e">নেই</span>') + '</small></div></div>'; }).join('');
     h += '<div class="tip">চাপুন, অথবা ↑↓ দিয়ে বেছে Enter · Esc বন্ধ</div>';
     e.innerHTML = h; e.style.display = 'block';
@@ -230,6 +347,7 @@
       histAdd('a', d.parsed && ACT[d.intent] ? histSum(d.intent, d.parsed) : (d.answer || '') + (d.items && d.items.length ? ' ' + d.items.slice(0, 8).map(function (x) { return x.name + ': ' + x.detail; }).join('; ') : ''));
       if (d.parsed && ACT[d.intent]) { w.innerHTML = ''; try { d.parsed._said = d.transcript || ''; await ACT[d.intent](d.parsed, w); } catch (e) { w.innerHTML = '<div class="a er">' + esc('এটা করা গেল না: ' + (e && e.message || e)) + '</div>'; } return; }
       w.innerHTML = '<div class="a">' + esc(d.answer) + (d.items && d.items.length ? '<div style="margin-top:6px">' + d.items.map(function (x) { return '<div class="it"><span>' + esc(x.name) + '</span><span>' + esc(x.detail) + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
+      listTools(w, d.answer || 'AuraScale', d.items);
       meter(Number(d.used_paise), Number(d.cap_paise));
     } catch (e) { w.innerHTML = '<div class="a er">এখন উত্তর দেওয়া গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।</div>'; }
     finally { S.busy = false; bd().scrollTop = 1e9; }
@@ -862,6 +980,7 @@
     refill_bulk: async function (p, box) {
       var ymd = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }), t0 = Date.parse(ymd + 'T00:00:00+05:30'), D = 864e5;
       var R = { today: [t0, t0 + D, 'আজ'], yesterday: [t0 - D, t0, 'গতকাল'], last_7_days: [t0 - 6 * D, t0 + D, 'গত ৭ দিনে'], this_month: [Date.parse(ymd.slice(0, 8) + '01T00:00:00+05:30'), t0 + D, 'এই মাসে'] }[p.period] || [t0, t0 + D, 'আজ'];
+      if (p.date_from && p.date_to) R = [Date.parse(p.date_from + 'T00:00:00+05:30'), Date.parse(p.date_to + 'T00:00:00+05:30') + D, p.range_label || (p.date_from + (p.date_to !== p.date_from ? ' – ' + p.date_to : ''))];
       var r = await _supa.from('ph_sales').select('id,bill_no,patient_name,patient_phone,wa_ok,refill_due,created_at').eq('clinic_id', _clinicId).eq('cancelled', false).eq('kind', 'walkin')
         .not('patient_phone', 'is', null).gte('created_at', new Date(R[0]).toISOString()).lt('created_at', new Date(R[1]).toISOString()).order('created_at', { ascending: false }).limit(300);
       if (r.error) throw new Error(r.error.message);
@@ -891,6 +1010,23 @@
         }, had > 0 || ok.length > 50);
       }
       draw(Number(p.days) || 0);
+    },
+    attendance_mark: async function (p, box) {
+      var W = { present: 'উপস্থিত', absent: 'অনুপস্থিত', half: 'অর্ধেক দিন', leave: 'ছুটি' };
+      if (!p.staff || !p.status) { box.innerHTML = '<div class="a">কোন স্টাফ আর কী (উপস্থিত / অনুপস্থিত / অর্ধেক দিন / ছুটি) বলুন, যেমন "রহিমকে আজ উপস্থিত করো"।</div>'; return; }
+      var r = await _supa.from('hr_staff').select('*').eq('clinic_id', _clinicId).order('name');
+      if (r.error) { box.innerHTML = '<div class="a er">স্টাফের তালিকা পড়া গেল না (এই লগইনে অনুমতি নেই)।</div>'; return; }
+      var k = nkey(p.staff), L = (r.data || []).filter(function (s) { var n = nkey(s.name); return s.is_active !== false && n && (n.indexOf(k) >= 0 || k.indexOf(n) >= 0 || n.split(' ')[0] === k.split(' ')[0]); });
+      if (!L.length) { box.innerHTML = '<div class="a">"' + esc(p.staff) + '" নামে কোনো স্টাফ পাওয়া গেল না। Staff পাতায় নাম দেখে আবার বলুন।</div>'; return; }
+      var day = p.date_from || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      box.innerHTML = L.length > 1 ? '<div class="a">একই নামে কয়েকজন, কোনটা?</div>' : '';
+      L.slice(0, 5).forEach(function (s) {
+        confirmCard(box, esc(s.name) + (s.designation ? ' · ' + esc(s.designation) : ''), '<div>' + esc(day) + ': <b>' + W[p.status] + '</b></div>', '✓ হাজিরা বসাও', async function () {
+          var w = await _supa.rpc('hr_mark', { p_staff: s.id, p_day: day, p_status: p.status, p_note: null });
+          if (w.error) throw new Error('বসানো গেল না: ' + w.error.message);
+          return esc(s.name) + ': ' + esc(day) + ' ' + W[p.status] + ' বসানো হয়েছে।';
+        }, true);
+      });
     },
     refill: async function (p, box) {
       var days = Number(p.days) || 0;
