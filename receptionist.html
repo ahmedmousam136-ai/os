@@ -1395,6 +1395,8 @@ async function goToAdmission(){
 }
 
 /* ── INIT ── */
+/* wait for the new screens (nh-ui.js) to load, so the old screens never flash on refresh */
+function _auiWait(){ return new Promise(function(res){ if(window.AuraUI) return res(); var n=0, iv=setInterval(function(){ if(window.AuraUI||++n>80){ clearInterval(iv); res(); } },100); }); }
 async function init(){
   if(typeof nhAuthGuard!=='function'){
     document.getElementById('loading').querySelector('p').textContent='Could not load nh-shared.js — check connection and refresh.';
@@ -1426,6 +1428,7 @@ async function init(){
   document.getElementById('sb-profile-role').textContent = (proleMap[g.role]||g.role||'Staff') + ' · ' + (g.facilityName||'');
   document.getElementById('sb-profile-av').textContent = (pname||'?').trim().charAt(0).toUpperCase();
   document.getElementById('home-date-pill').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  await _auiWait();
   document.getElementById('loading').style.display='none';
   document.getElementById('app-shell').classList.add('on');
   /* the reception portal's screens (nh-ui.js, same new design as the owner portal). The old screens show only if the new ones fail to start. */
@@ -4958,7 +4961,7 @@ async function stockSaveFix() {
 <script src="aura-drop.js?v=1"></script>
 <script src="aura-attend.js?v=4"></script>
 <script src="nh-home.js?v=6"></script>
-<script src="nh-ui.js?v=6"></script>
-<script src="abha.js?v=6"></script>
+<script src="nh-ui.js?v=8"></script>
+<script src="abha.js?v=7"></script>
 </body>
 </html>
