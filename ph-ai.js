@@ -57,7 +57,7 @@
     var st = el('style', null, css); document.head.appendChild(st);
     var btn = el('button', { id: 'phai-btn', type: 'button', title: 'AuraScale AI' }, '✦ AI সহকারী'); document.body.appendChild(btn);
     var p = el('div', { id: 'phai', role: 'dialog', 'aria-label': 'AuraScale AI' });
-    p.innerHTML = '<div class="hd"><span>AuraScale AI <span style="font-size:11px;color:#7b8794;font-weight:500">v22</span> <small id="phai-use"></small></span><span><button type="button" class="b" id="phai-new" title="নতুন কথা শুরু (আগের কথা ভুলে যাবে, মনে রাখা জিনিস থাকবে)" style="background:#fff;color:#52606d;border:1px solid #d9e2ec;padding:3px 8px;margin-right:6px;font-size:13px">＋ নতুন</button><button type="button" class="b" id="phai-side" title="প্যানেল অন্য পাশে সরান" style="background:#fff;color:#52606d;border:1px solid #d9e2ec;padding:3px 8px;margin-right:6px;font-size:13px">⇆</button><button type="button" class="b" id="phai-set" title="সেটিং" style="background:#e6fffa;color:#0f766e;border:1px solid #99e2d6;padding:3px 10px;margin-right:6px;font-size:13px">⚙ সেটিং</button><button type="button" class="b" id="phai-x" style="background:#fff;color:#52606d;padding:2px 8px">✕</button></span></div><div class="mt"><i id="phai-mt" style="width:0"></i></div>'
+    p.innerHTML = '<div class="hd"><span>AuraScale AI <span style="font-size:11px;color:#7b8794;font-weight:500">v23</span> <small id="phai-use"></small></span><span><button type="button" class="b" id="phai-new" title="নতুন কথা শুরু (আগের কথা ভুলে যাবে, মনে রাখা জিনিস থাকবে)" style="background:#fff;color:#52606d;border:1px solid #d9e2ec;padding:3px 8px;margin-right:6px;font-size:13px">＋ নতুন</button><button type="button" class="b" id="phai-side" title="প্যানেল অন্য পাশে সরান" style="background:#fff;color:#52606d;border:1px solid #d9e2ec;padding:3px 8px;margin-right:6px;font-size:13px">⇆</button><button type="button" class="b" id="phai-set" title="সেটিং" style="background:#e6fffa;color:#0f766e;border:1px solid #99e2d6;padding:3px 10px;margin-right:6px;font-size:13px">⚙ সেটিং</button><button type="button" class="b" id="phai-x" style="background:#fff;color:#52606d;padding:2px 8px">✕</button></span></div><div class="mt"><i id="phai-mt" style="width:0"></i></div>'
       + '<div class="bd" id="phai-bd"><div class="a">বাংলা বা ইংরেজিতে লিখুন, অথবা 🎤 চেপে বলুন, শেষ হলে ↑ চাপুন। স্টক, মেয়াদ, বিক্রি, রোগীর তালিকা (যেকোনো তারিখের), আজ স্টকে কী যোগ হলো, স্টাফের হাজিরা জানতে পারেন; অর্ডার, বিল, ডিসকাউন্ট আর রিফিলও বলতে পারেন। 📎 চেপে ডিস্ট্রিবিউটরের বিলের ছবি দিন, লিখুন "স্টকে যোগ করো"। কিছু পাঠানো বা বদলানোর আগে আপনাকে দেখিয়ে জিজ্ঞেস করবে।<div class="ex" id="phai-ex"></div></div></div>'
       + '<div class="ft" id="phai-ft"><div class="r1"><button type="button" class="b mic" id="phai-mic" title="বলুন">🎤</button><button type="button" class="b mic" id="phai-cam" title="ছবি বা PDF যোগ করুন">📎</button><textarea id="phai-in" rows="1" placeholder="যেমন: কোন ওষুধ কম আছে?" maxlength="500"></textarea><button type="button" class="b" id="phai-go">পাঠান</button></div>'
       + '<div class="vb"><button type="button" class="cb" id="phai-vx" title="বাতিল"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><canvas id="phai-wave" width="400" height="68"></canvas><span class="tm" id="phai-tm">0:00</span><button type="button" class="cb" id="phai-vp" title="থামান"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button><button type="button" class="cb send" id="phai-vs" title="পাঠান"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div>';
@@ -811,7 +811,10 @@
   function rateOf(m) { return has('roRate') ? Number(roRate(m)) || 0 : 0; }
   function gstOf(m) { return Number(m.gst_rate) || 0; }
   async function sendOrder(sup, lines) {
-    var key = 'order:' + supKey(sup.name) + ':' + lines.map(function (l) { return l.name + 'x' + l.qty; }).join('|') + ':' + new Date().toISOString().slice(0, 13);
+    /* short key: a long order (59 lines) used to be cut at 200 letters, losing the hour, so the next day's same order looked "already sent" */
+    var raw = lines.map(function (l) { return l.name + 'x' + l.qty; }).join('|'), h1 = 5381, h2 = 52711;
+    for (var ci = 0; ci < raw.length; ci++) { var cc = raw.charCodeAt(ci); h1 = (h1 * 33) ^ cc; h2 = (h2 * 31) ^ cc; }
+    var key = 'order:' + supKey(sup.name).slice(0, 40) + ':' + lines.length + ':' + (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36) + ':' + new Date().toISOString().slice(0, 13);
     var c = await _supa.functions.invoke('ph-assistant', { body: { action: 'claim', clinic_id: _clinicId, key: key, kind: 'order' } });
     if (c.error) { var cd = null; try { cd = await c.error.context.json(); } catch (e) {} if (cd && cd.reason === 'already_done') throw new Error('এই অর্ডার আগেই পাঠানো হয়েছে, আবার পাঠানো হলো না।'); throw new Error('অর্ডার পাঠানো গেল না, আবার চেষ্টা করুন।'); }
     var r = await _supa.functions.invoke('pharmacy-order-send', { body: { clinic_id: _clinicId, supplier: { name: sup.name, phone: sup.phone }, lines: lines } });
@@ -853,7 +856,24 @@
       if (!has('roLoad')) throw new Error('Re-order অংশ লোড হয়নি।');
       box.innerHTML = '<div class="a">কম স্টক দেখে অর্ডার তৈরি হচ্ছে…</div>';
       await roLoad();
-      var rows = (window.RO && RO.rows || []).filter(function (r) { return r.on && Number(r.qty) > 0 && window.MEDMAP && MEDMAP[r.id]; });
+      /* v23: the SAME list as "কোন ওষুধ কম আছে?" (stock at or below the medicine's low level, or the shop's
+         low-stock packs when it has none), plus anything the Re-order screen adds from last month's sales.
+         Before, only the Re-order screen's list was used, which skips medicines with no sales in 30 days,
+         so 59 low medicines became a 4-line order. */
+      var lp = 2;
+      try { var cr = await _supa.from('clinics').select('stock_low_packs').eq('id', _clinicId).maybeSingle(); if (cr.data && cr.data.stock_low_packs != null) lp = Number(cr.data.stock_low_packs); } catch (e) {}
+      var RQ = {}; ((window.RO && RO.rows) || []).forEach(function (r) { if (r.on && Number(r.qty) > 0) RQ[r.id] = r; });
+      var rows = [], seenR = {};
+      (window.MEDS || []).forEach(function (m) {
+        if (!m || m.is_active === false || !(window.MEDMAP && MEDMAP[m.id])) return;
+        var pp = per(m), st = Number(m.stock || 0), lowAt = Number(m.low_level) > 0 ? Number(m.low_level) : lp * pp;
+        var isLow = st <= lowAt, r0 = RQ[m.id];
+        if (!isLow && !r0) return;
+        var q = r0 ? Number(r0.qty) : Math.ceil(Math.max(1, Math.max(lowAt * 2, pp) - Math.max(0, st)) / pp) * pp;
+        seenR[m.id] = 1;
+        rows.push({ id: m.id, qty: q, supplier: (r0 && r0.supplier) || (window.RO && RO.sup && RO.sup[m.id]) || 'Supplier not known' });
+      });
+      rows.sort(function (x, y) { return Number(MEDMAP[x.id].stock || 0) - Number(MEDMAP[y.id].stock || 0); });
       if (!rows.length) { box.innerHTML = '<div class="a">এখন কিছু অর্ডার করার দরকার নেই, সব স্টক ঠিক আছে।</div>'; return; }
       var L = await supList(), by = {};
       rows.forEach(function (r) { var k = supKey(r.supplier); (by[k] = by[k] || { name: r.supplier, rows: [] }).rows.push({ m: MEDMAP[r.id], it: { qty: Number(r.qty), unit: 'tablet' } }); });
