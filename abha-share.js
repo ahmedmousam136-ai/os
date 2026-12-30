@@ -171,7 +171,34 @@
     else if (a === 'copy') { try { await navigator.clipboard.writeText(qrUrl()); note(T('কপি হয়েছে', 'Copied')); } catch (err) { note(qrUrl()); } }
   });
 
+  /* the new screens (nh-ui.js) live inside #aura-ui's shadow root: add our button to the ABHA card there */
+  function aui() { var h = document.getElementById('aura-ui'); return h && h.shadowRoot; }
+  var auiHooked = false, auiT = null;
+  function addAuiButton() {
+    var r = aui(); if (!r) return false;
+    if (!auiHooked) {
+      auiHooked = true;
+      r.addEventListener('click', function (e) {
+        var t = e.target.closest && e.target.closest('[data-asx-open]');
+        if (!t) return;
+        e.preventDefault(); e.stopImmediatePropagation(); open();
+      }, true);
+      new MutationObserver(function () { clearTimeout(auiT); auiT = setTimeout(addAuiButton, 150); }).observe(r, { childList: true, subtree: true });
+    }
+    var h = r.getElementById('abH'); if (!h) return true;
+    var sec = h.closest('section'); if (!sec || sec.querySelector('[data-asx-open]')) return true;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-secondary'; b.setAttribute('data-asx-open', '1');
+    b.style.marginLeft = '8px';
+    b.textContent = '📱 ' + T('ABHA QR (Scan & Share)', 'ABHA QR (Scan & Share)');
+    sec.appendChild(b);
+    return true;
+  }
+
   var tries = 0;
-  (function boot() { mount(); if (!addNav() && ++tries < 120) setTimeout(boot, 500); })();
+  (function boot() {
+    mount();
+    var a = addNav(), b = addAuiButton();
+    if (++tries < 120 && !(a && b)) setTimeout(boot, 500);
+  })();
   window.abhaShareOpen = open;
 })();
